@@ -3,6 +3,26 @@ name = "luonvuitoi-honor-workspace"
 version = "0.1.0"
 description = "LUONVUITUOI-HONOR ROLL monorepo root (config-driven student honor-roll toolkit)"
 requires-python = ">=3.11"
+# Third-party runtime deps for the Vercel deploy. Vercel's Python builder installs
+# from this file via uv (it ignores requirements.txt), so the serving deps live
+# here. The toolkit packages themselves are imported from ./packages/{core,cli}
+# via sys.path in api/index.py (bundled through vercel.json includeFiles), not
+# pip-installed — mirrors packages/{core,cli} pyproject dependencies.
+dependencies = [
+    "flask>=2.3.0",
+    "pydantic>=2.0.0",
+    "jinja2>=3.1.0",
+    "pandas>=2.0.0",
+    "openpyxl>=3.1.0",
+    "faker>=20.0.0",
+    "typer>=0.9.0",
+    "rich>=13.7.0",
+]
+
+[tool.uv]
+# The workspace root ships no importable package of its own — install the
+# dependencies above but do not try to build/install this root as a package.
+package = false
 
 [tool.ruff]
 line-length = 110
