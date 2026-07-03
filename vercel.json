@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{honor.config.json,data/**,packages/core/luonvuitoi_honor/**,packages/cli/luonvuitoi_honor_cli/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index" }
+  ]
+}

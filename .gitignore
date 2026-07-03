@@ -36,3 +36,9 @@ Thumbs.db
 
 # Internal planning artifacts (not part of the published toolkit)
 plans/
+
+# Vercel local link (not committed)
+.vercel
+
+.vercel
+.env*.local
