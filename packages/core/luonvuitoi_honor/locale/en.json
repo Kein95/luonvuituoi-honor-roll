@@ -22,7 +22,11 @@
     "showing_count": "Showing {count} of {total}",
     "download": "Download",
     "download_board": "Download board",
-    "upcoming": "Coming soon"
+    "upcoming": "Coming soon",
+    "close": "Close",
+    "card_file_suffix": "card",
+    "board_more": "… and {n} more medals",
+    "download_error": "Could not create the image. Please try again."
   },
   "stats": {
     "achievements": "Achievements",
@@ -74,7 +78,16 @@
     "password": "Password",
     "login_error": "Wrong password.",
     "login_unconfigured": "ADMIN_PASSWORD is not set on the server.",
-    "login_locked": "Too many attempts. Try again in"
+    "login_locked": "Too many attempts. Try again in",
+    "ph_name": "Nguyen Van A",
+    "ph_grade": "Grade 5",
+    "ph_school": "School…",
+    "ph_optional": "Optional",
+    "confirm_delete": "Delete #{id}?",
+    "error": "Error"
+  },
+  "nav": {
+    "skip": "Skip to content"
   },
   "footer": {
     "powered_by": "Powered by LUONVUITUOI-HONOR ROLL"

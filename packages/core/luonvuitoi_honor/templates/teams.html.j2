@@ -1,31 +1,36 @@
 {% extends "base.html.j2" %}
 {% block nav_roll %}{% endblock %}{% block nav_teams %}active{% endblock %}
 {% block styles %}
-.tm-hero{text-align:center;margin-bottom:26px}
-.tm-hero h2{font-family:'Baloo 2',cursive;font-size:1.7em;color:var(--ink)}
-.tm-hero p{color:var(--muted);font-weight:700;margin-top:4px}
+.tm-hero{text-align:center;margin-bottom:var(--s-6)}
+.tm-hero h2{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:800;font-size:var(--fs-h2);color:var(--c-ink)}
+.tm-hero h2 svg{width:34px;height:34px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tm-hero p{color:var(--c-ink-muted);font-weight:600;margin-top:6px}
 .tm-grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
-.tm-card{background:#fff;border:3px solid var(--line);border-top:8px solid var(--ac,var(--primary));border-radius:22px;padding:20px;box-shadow:0 8px 0 rgba(60,40,120,.10)}
-.tm-card .badge{display:inline-block;padding:5px 14px;border-radius:999px;color:#fff;font-size:.78em;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.14)}
-.tm-card .tnm{font-family:'Baloo 2',cursive;font-size:1.22em;color:var(--ink);margin-top:10px}
-.tm-card .meta{font-size:.82em;font-weight:700;color:var(--muted);margin-top:3px}
-.tm-mlabel{font-size:.72em;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-top:14px;margin-bottom:6px}
-.tm-card ul{list-style:none;display:flex;flex-direction:column;gap:6px}
-.tm-card li{background:#fbf8ff;border:2px solid var(--line);border-radius:10px;padding:7px 11px;font-size:.85em;font-weight:700;color:var(--ink)}
-.tm-card li .mg{color:var(--muted)}
-.empty{text-align:center;padding:54px 20px;color:var(--muted);font-weight:700}
-.empty .big{font-size:3.4em;display:inline-block;animation:wiggle 2.5s ease-in-out infinite}
+.tm-card{background:var(--c-surface);border:3px solid var(--c-border);border-top:12px solid var(--ac,var(--brand-primary));border-radius:var(--radius-md);box-shadow:var(--shadow-3);padding:20px;text-align:center}
+.tm-card .tnm{font-family:var(--font-display);font-weight:800;font-size:1.25rem;line-height:1.25;color:var(--c-ink);margin-top:10px;overflow-wrap:anywhere}
+.tm-card .meta{font-size:var(--fs-small);font-weight:600;color:var(--c-ink-muted);margin-top:3px;overflow-wrap:anywhere}
+.tm-mlabel{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--c-ink-muted);margin-top:14px;margin-bottom:6px}
+.tm-card ul{list-style:none;display:flex;flex-direction:column;gap:8px;text-align:left}
+.tm-card li{background:var(--c-surface);border:2px solid var(--c-border);border-radius:var(--radius-sm);box-shadow:var(--shadow-1);padding:8px 12px;font-size:.9375rem;font-weight:600;color:var(--c-ink);overflow-wrap:anywhere}
+.tm-card li .mg{color:var(--c-ink-muted);font-weight:600}
+@media(max-width:560px){
+  .tm-grid{grid-template-columns:minmax(0,1fr)}
+  .tm-card{padding:16px}
+}
 {% endblock %}
 {% block content %}
 <div class="tm-hero">
-  <h2>⭐ {{ locale.teams.title }}</h2>
+  <h2>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3"/><path d="M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+    {{ locale.teams.title }}
+  </h2>
   <p>{{ locale.teams.subtitle }}</p>
 </div>
 {% if teams %}
 <div class="tm-grid">
   {% for t in teams %}
   <div class="tm-card" style="--ac:{{ t.award_color }}">
-    <span class="badge" style="background:{{ t.award_color }}">{{ t.award_icon }} {{ t.award_label }}</span>
+    <span class="badge" style="--mc:{{ t.award_color }}"><span class="dot"></span>{{ t.award_label }}</span>
     <div class="tnm">{{ t.name }}</div>
     <div class="meta">{% if t.subject %}{{ t.subject }}{% endif %}{% if t.category %} · {{ t.category }}{% endif %} · {{ t.year }}</div>
     {% if t.members %}
@@ -40,6 +45,9 @@
   {% endfor %}
 </div>
 {% else %}
-<div class="empty"><div class="big" aria-hidden="true">⭐</div><p style="margin-top:12px">{{ locale.teams.empty }}</p></div>
+<div class="empty">
+  <svg class="big" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3"/><path d="M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+  <p>{{ locale.teams.empty }}</p>
+</div>
 {% endif %}
 {% endblock %}

@@ -22,7 +22,11 @@
     "showing_count": "Hiển thị {count} / {total}",
     "download": "Tải về",
     "download_board": "Tải cả bảng",
-    "upcoming": "Sắp diễn ra"
+    "upcoming": "Sắp diễn ra",
+    "close": "Đóng",
+    "card_file_suffix": "thanh-tich",
+    "board_more": "… và {n} huy chương khác",
+    "download_error": "Không thể tạo ảnh. Vui lòng thử lại."
   },
   "stats": {
     "achievements": "Thành tích",
@@ -74,7 +78,16 @@
     "password": "Mật khẩu",
     "login_error": "Sai mật khẩu.",
     "login_unconfigured": "Máy chủ chưa đặt ADMIN_PASSWORD.",
-    "login_locked": "Thử quá nhiều lần, vui lòng thử lại sau"
+    "login_locked": "Thử quá nhiều lần, vui lòng thử lại sau",
+    "ph_name": "Nguyễn Văn A",
+    "ph_grade": "Lớp 5",
+    "ph_school": "Trường…",
+    "ph_optional": "Không bắt buộc",
+    "confirm_delete": "Xoá #{id}?",
+    "error": "Lỗi"
+  },
+  "nav": {
+    "skip": "Bỏ qua tới nội dung"
   },
   "footer": {
     "powered_by": "Vận hành bởi LUONVUITUOI-HONOR ROLL"
