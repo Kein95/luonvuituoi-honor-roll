@@ -11,21 +11,21 @@ lvt-honor import results.json --competition demo-a --year 2027 --dry-run
 lvt-honor import results.json --competition demo-a --year 2027 --replace
 ```
 
-Cấu hình scaffold có sẵn phiên bản `2027` với `"upcoming": true` (cùng các phiên bản 2025 lưu trữ). Giữ tệp nguồn (CSV/Excel/JSON) trong repo và tạo lại `data/<slug>.db` lúc build; xem [Kế hoạch mùa giải](season-rollout.md).
+Cấu hình scaffold có sẵn phiên bản `2027` với `"upcoming": true` (cùng các phiên bản 2025 lưu trữ). Giữ tệp nguồn (CSV/Excel/JSON) trong repo và tạo lại `data/<slug>.db` mỗi khi dữ liệu thay đổi (commit DB demo tổng hợp, hoặc tạo lúc CI với dữ liệu thật); xem [Kế hoạch mùa giải](season-rollout.md).
 
-## Cách DB demo được dựng (không có tệp nhị phân trong git)
+## Cách tạo DB demo (tệp nhị phân được commit)
 
-`data/honor-demo.db` **không được commit** — `.gitignore` bỏ qua `data/*.db` và `**/data/*.db`. Tệp `vercel.json` ở gốc đặt:
+`data/honor-demo.db` **được commit** và đi kèm hàm qua mẫu `functions["api/index.py"].includeFiles` trong `vercel.json` (`data/**`). `vercel.json` không đặt `buildCommand`: container static build không có sẵn môi trường toolkit, nên Vercel không chạy Python lúc build mà chỉ đóng gói DB đã commit cùng mã nguồn toolkit. Hai tệp JSON tổng hợp (`examples/demo-honor/data/demo-2025.json` và `demo-teams-2025.json`) vẫn là nguồn chuẩn: sau khi sửa chúng, dựng lại DB cục bộ và commit tệp nhị phân mới:
 
-```json
-"buildCommand": "python3 scripts/prepare_demo_db.py"
+```bash
+python scripts/prepare_demo_db.py   # hoặc .venv/Scripts/python.exe trên Windows
 ```
 
-Tệp `requirements.txt` ở gốc là bản sao tám phụ thuộc bên thứ ba trong `pyproject.toml` (giữ hai tệp đồng bộ). Bước static build của Vercel nhận diện tệp này, cài các gói vào `.vercel_python_packages` bằng `uv pip install`, và đặt `PYTHONPATH` trước khi chạy lệnh build — nhờ đó `python3` import được toolkit lúc build mà không cần tự cài gì. `pyproject.toml` vẫn là manifest để `@vercel/python` đóng gói runtime của hàm. `scripts/prepare_demo_db.py` chiếu dữ liệu JSON tổng hợp đã commit (`examples/demo-honor/data/demo-2025.json` và `demo-teams-2025.json`) vào `data/honor-demo.db` theo ngữ nghĩa replace, rồi kiểm tra đúng số đếm before/deleted/inserted/after và thoát mã khác 0 nếu lệch. `includeFiles` của Vercel đóng gói `data/**` vừa tạo vào hàm serverless.
+`scripts/prepare_demo_db.py` chiếu dữ liệu JSON tổng hợp đã commit vào `data/honor-demo.db` theo ngữ nghĩa replace, rồi kiểm tra đúng số đếm before/deleted/inserted/after và thoát mã khác 0 nếu lệch. `.gitignore` vẫn bỏ qua `data/*.db` và `**/data/*.db` cho DB cục bộ/sinh tự động, nên `data/honor-demo.db` được track là tệp demo cố ý thêm bằng force; các tệp DB khác vẫn không vào git.
 
-- **Kiểm chứng cục bộ**: `python scripts/prepare_demo_db.py` dựng lại DB từ JSON trên bản checkout sạch; `--dry-run` chỉ in số đếm dự kiến, không ghi đĩa.
-- **Không có `.vercelignore`**: repo dựa vào `.gitignore` cho tệp DB cục bộ; cố ý không tạo `.vercelignore` để mẫu `data/**` trong `includeFiles` vẫn lấy được DB sinh ra ở bước build.
-- **Dự án scaffold**: thêm `buildCommand` riêng chạy `lvt-honor import <nguồn.json> --competition <id> --year <năm> --replace` trước khi đóng gói hàm, hoặc chạy import từ artifact CI. Không bao giờ commit DB sinh ra. Với đợt triển khai lớn, thay SQLite bằng DB được host; công cụ truy vấn nhận `db_path`, nên bộ chuyển đổi connection pool là thay đổi nhỏ.
+- **Kiểm chứng cục bộ**: `python scripts/prepare_demo_db.py` dựng lại DB đã track từ JSON trên bản checkout sạch; `--dry-run` chỉ in số đếm dự kiến, không ghi đĩa. Commit DB vừa dựng lại mỗi khi JSON demo thay đổi.
+- **Không có `.vercelignore`**: repo dựa vào `.gitignore` cho tệp DB cục bộ; cố ý không tạo `.vercelignore` để mẫu `data/**` trong `includeFiles` vẫn lấy được `data/honor-demo.db` đã commit.
+- **Dự án scaffold**: với đợt triển khai thật, hoặc thêm `buildCommand` (chỉ khi môi trường Python khả dụng) chạy `lvt-honor import <nguồn.json> --competition <id> --year <năm> --replace`, hoặc tạo DB cục bộ/CI rồi đóng gói. Không bao giờ commit DB dữ liệu thật — DB demo đã commit chỉ là dữ liệu tổng hợp. Với đợt triển khai lớn, thay SQLite bằng DB được host; công cụ truy vấn nhận `db_path`, nên bộ chuyển đổi connection pool là thay đổi nhỏ.
 
 ## 2. Triển khai
 
