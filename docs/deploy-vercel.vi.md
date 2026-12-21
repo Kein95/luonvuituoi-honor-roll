@@ -18,10 +18,10 @@ Cấu hình scaffold có sẵn phiên bản `2027` với `"upcoming": true` (cù
 `data/honor-demo.db` **không được commit** — `.gitignore` bỏ qua `data/*.db` và `**/data/*.db`. Tệp `vercel.json` ở gốc đặt:
 
 ```json
-"buildCommand": "python3 -m pip install --quiet ./packages/core ./packages/cli && python3 scripts/prepare_demo_db.py"
+"buildCommand": "python3 scripts/prepare_demo_db.py"
 ```
 
-Lệnh build chạy trước khi builder Python của Vercel tạo venv cho hàm, nên nó cài trước các gói toolkit (cùng phụ thuộc bên thứ ba đã khai báo) vào Python của bước build rồi mới dựng lại DB. `scripts/prepare_demo_db.py` chiếu dữ liệu JSON tổng hợp đã commit (`examples/demo-honor/data/demo-2025.json` và `demo-teams-2025.json`) vào `data/honor-demo.db` theo ngữ nghĩa replace, rồi kiểm tra đúng số đếm before/deleted/inserted/after và thoát mã khác 0 nếu lệch. `includeFiles` của Vercel đóng gói `data/**` vừa tạo vào hàm serverless.
+Tệp `requirements.txt` ở gốc là bản sao tám phụ thuộc bên thứ ba trong `pyproject.toml` (giữ hai tệp đồng bộ). Bước static build của Vercel nhận diện tệp này, cài các gói vào `.vercel_python_packages` bằng `uv pip install`, và đặt `PYTHONPATH` trước khi chạy lệnh build — nhờ đó `python3` import được toolkit lúc build mà không cần tự cài gì. `pyproject.toml` vẫn là manifest để `@vercel/python` đóng gói runtime của hàm. `scripts/prepare_demo_db.py` chiếu dữ liệu JSON tổng hợp đã commit (`examples/demo-honor/data/demo-2025.json` và `demo-teams-2025.json`) vào `data/honor-demo.db` theo ngữ nghĩa replace, rồi kiểm tra đúng số đếm before/deleted/inserted/after và thoát mã khác 0 nếu lệch. `includeFiles` của Vercel đóng gói `data/**` vừa tạo vào hàm serverless.
 
 - **Kiểm chứng cục bộ**: `python scripts/prepare_demo_db.py` dựng lại DB từ JSON trên bản checkout sạch; `--dry-run` chỉ in số đếm dự kiến, không ghi đĩa.
 - **Không có `.vercelignore`**: repo dựa vào `.gitignore` cho tệp DB cục bộ; cố ý không tạo `.vercelignore` để mẫu `data/**` trong `includeFiles` vẫn lấy được DB sinh ra ở bước build.
