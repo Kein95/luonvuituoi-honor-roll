@@ -89,6 +89,12 @@
   "nav": {
     "skip": "Bỏ qua tới nội dung"
   },
+  "theme": {
+    "label": "Giao diện",
+    "neo": "Gốc",
+    "clay": "Mềm",
+    "soft_switch": "Giao diện: Gốc / Mềm"
+  },
   "footer": {
     "powered_by": "Vận hành bởi LUONVUITUOI-HONOR ROLL"
   }

@@ -89,6 +89,12 @@
   "nav": {
     "skip": "Skip to content"
   },
+  "theme": {
+    "label": "Theme",
+    "neo": "Original",
+    "clay": "Soft",
+    "soft_switch": "Theme: Original / Soft"
+  },
   "footer": {
     "powered_by": "Powered by LUONVUITUOI-HONOR ROLL"
   }

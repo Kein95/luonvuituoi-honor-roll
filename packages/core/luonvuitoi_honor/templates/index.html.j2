@@ -318,14 +318,16 @@
     return s || fallback || 'file';
   }
   function tokens() {
+    // Canvas colours are fixed to the classic palette so PNG output is
+    // identical in every interface theme; only the project brand colours vary.
     return {
-      ink: token('--c-ink', '#333333'),
-      surface: token('--c-surface', '#FFFFFF'),
-      muted: token('--c-ink-muted', '#5A5A5A'),
-      border: token('--c-border', '#333333'),
+      ink: '#333333',
+      surface: '#FFFFFF',
+      muted: '#5A5A5A',
+      border: '#333333',
       primary: token('--brand-primary', '#3399FF'),
       accent: token('--brand-accent', '#FF4467'),
-      bg: token('--c-bg', '#F1F1F1')
+      bg: '#F1F1F1'
     };
   }
   function saveBlob(cv, filename, statusEl) {
