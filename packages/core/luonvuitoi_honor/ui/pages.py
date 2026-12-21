@@ -33,6 +33,22 @@ def set_public_base_url(url: str) -> None:
     _PUBLIC_BASE_URL = url or ""
 
 
+def _award_tier(code: str) -> str:
+    """Map a medal/team-award code to the visual podium tier used by CSS."""
+    normalized = (code or "").strip().upper()
+    if "GOLD" in normalized or "CHAMP" in normalized:
+        return "gold"
+    if "SILVER" in normalized or "RUNNER_UP_1" in normalized or "SECOND" in normalized:
+        return "silver"
+    if "BRONZE" in normalized or "RUNNER_UP_2" in normalized or "THIRD" in normalized:
+        return "bronze"
+    if "MERIT" in normalized or "CERT" in normalized:
+        return "blue"
+    if "HONOR" in normalized or "BEST" in normalized or "CONSOL" in normalized:
+        return "green"
+    return "other"
+
+
 def _base_context(
     config: HonorConfig,
     locale: dict[str, Any],
@@ -62,6 +78,7 @@ def _base_context(
         "show_rank": config.display.show_rank,
         "show_percentile": config.display.show_percentile,
         "medals": config.medals,
+        "medal_tiers": {code: _award_tier(code) for code in config.medals},
         "competitions": config.competitions,
         "editions": config.editions,
         "years": sorted({e.year for e in config.editions}, reverse=True),
@@ -152,6 +169,7 @@ def render_honor_roll_page(
                 else (md["label_en"] if md else a.medal),
                 "medal_color": md["color"] if md else "#888888",
                 "medal_icon": md["icon"] if md else "🏅",
+                "tier": _award_tier(a.medal),
                 "rank": a.rank,
                 "percentile": a.percentile,
             }
@@ -211,6 +229,7 @@ def render_search_page(
                     else (md["label_en"] if md else a.medal),
                     "medal_color": md["color"] if md else "#888888",
                     "medal_icon": md["icon"] if md else "🏅",
+                    "tier": _award_tier(a.medal),
                     "rank": a.rank,
                 }
             )
@@ -251,6 +270,7 @@ def render_admin_page(
             "year": a.year,
             "subject_code": a.subject_code,
             "medal": a.medal,
+            "tier": _award_tier(a.medal),
             "rank": a.rank,
             "candidate_no": a.candidate_no,
         }
@@ -319,6 +339,7 @@ def render_hall_of_fame_page(
                 "medal_label": md["label_vi"] if md and vi else (md["label_en"] if md else s["best_medal"]),
                 "medal_color": md["color"] if md else "#888888",
                 "medal_icon": md["icon"] if md else "🏅",
+                "tier": _award_tier(s["best_medal"]),
             }
         )
     ctx = _base_context(config, locale, csp_nonce, admin_authed=admin_authed, lang=lang)
@@ -346,6 +367,7 @@ def render_teams_page(
                 "award_label": (ad.label_vi if vi else ad.label_en) if ad else t.award,
                 "award_color": ad.color if ad else "#888888",
                 "award_icon": ad.icon if ad else "🏆",
+                "tier": _award_tier(t.award),
                 "subject": t.subject,
                 "category": t.category,
                 "year": t.year,

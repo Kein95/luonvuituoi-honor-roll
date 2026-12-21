@@ -12,7 +12,7 @@
   .search-box button .btn-text{display:none}
   .search-box button{min-width:48px}
 }
-.res-card{background:var(--c-surface);border:2px solid var(--c-border);border-radius:var(--radius-md);padding:14px 18px;margin-bottom:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;box-shadow:var(--shadow-2);transition:transform 80ms ease,box-shadow 80ms ease}
+.res-card{background:var(--c-search-bg,var(--c-surface));border:2px solid var(--c-border);border-radius:var(--radius-md);padding:14px 18px;margin-bottom:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;box-shadow:var(--shadow-2);transition:transform 80ms ease,box-shadow 80ms ease}
 .res-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-hover)}
 .res-card .ic{width:56px;height:56px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border:2px solid var(--c-border);border-radius:50%;background:var(--c-surface-2);overflow:hidden}
 .res-card .ic .medal-svg{width:100%;height:100%}
@@ -48,7 +48,7 @@
   {% if results %}
   <p class="count" aria-live="polite">{{ locale.search.results_for }} <b>{{ name_query }}</b> · {{ results|length }}</p>
   {% for r in results %}
-  <div class="res-card">
+  <div class="res-card" data-tier="{{ r.tier }}">
     <div class="ic" aria-hidden="true" style="--mc:{{ r.medal_color }}">
       {% if r.photo_url %}<img class="avatar-sm" src="{{ r.photo_url }}" alt="" width="56" height="56" loading="lazy">{% else %}
       <svg class="medal-svg" viewBox="0 0 64 64" focusable="false">

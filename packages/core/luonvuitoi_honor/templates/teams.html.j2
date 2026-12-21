@@ -6,12 +6,12 @@
 .tm-hero h2 svg{width:34px;height:34px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tm-hero p{color:var(--c-ink-muted);font-weight:600;margin-top:6px}
 .tm-grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
-.tm-card{background:var(--c-surface);border:3px solid var(--c-border);border-top:12px solid var(--ac,var(--brand-primary));border-radius:var(--radius-md);box-shadow:var(--shadow-3);padding:20px;text-align:center}
+.tm-card{background:var(--c-team-bg,var(--c-surface));border:3px solid var(--c-border);border-top:12px solid var(--tier-band,var(--ac,var(--brand-primary)));border-radius:var(--radius-md);box-shadow:var(--shadow-3);padding:20px;text-align:center}
 .tm-card .tnm{font-family:var(--font-display);font-weight:800;font-size:1.25rem;line-height:1.25;color:var(--c-ink);margin-top:10px;overflow-wrap:anywhere}
 .tm-card .meta{font-size:var(--fs-small);font-weight:600;color:var(--c-ink-muted);margin-top:3px;overflow-wrap:anywhere}
 .tm-mlabel{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--c-ink-muted);margin-top:14px;margin-bottom:6px}
 .tm-card ul{list-style:none;display:flex;flex-direction:column;gap:8px;text-align:left}
-.tm-card li{background:var(--c-surface);border:2px solid var(--c-border);border-radius:var(--radius-sm);box-shadow:var(--shadow-1);padding:8px 12px;font-size:.9375rem;font-weight:600;color:var(--c-ink);overflow-wrap:anywhere}
+.tm-card li{background:var(--c-team-row-bg,var(--c-surface));border:2px solid var(--c-border);border-radius:var(--radius-sm);box-shadow:var(--shadow-1);padding:8px 12px;font-size:.9375rem;font-weight:600;color:var(--c-ink);overflow-wrap:anywhere}
 .tm-card li .mg{color:var(--c-ink-muted);font-weight:600}
 @media(max-width:560px){
   .tm-grid{grid-template-columns:minmax(0,1fr)}
@@ -29,7 +29,7 @@
 {% if teams %}
 <div class="tm-grid">
   {% for t in teams %}
-  <div class="tm-card" style="--ac:{{ t.award_color }}">
+  <div class="tm-card" style="--ac:{{ t.award_color }}" data-tier="{{ t.tier }}">
     <span class="badge" style="--mc:{{ t.award_color }}"><span class="dot"></span>{{ t.award_label }}</span>
     <div class="tnm">{{ t.name }}</div>
     <div class="meta">{% if t.subject %}{{ t.subject }}{% endif %}{% if t.category %} · {{ t.category }}{% endif %} · {{ t.year }}</div>

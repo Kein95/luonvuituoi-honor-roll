@@ -3,7 +3,7 @@
 {% block styles %}
 .admin-h{font-family:var(--font-display);font-weight:800;font-size:var(--fs-h2);line-height:var(--lh-display);letter-spacing:var(--track-display);color:var(--c-ink);margin-bottom:4px}
 .admin-sub{color:var(--c-ink-muted);font-weight:600;font-size:.9375rem;margin-bottom:18px}
-.add-form{background:var(--c-surface);border:3px solid var(--c-border);border-radius:var(--radius-md);box-shadow:var(--shadow-3);padding:var(--s-5);margin-bottom:var(--s-5)}
+.add-form{background:var(--c-admin-form-bg,var(--c-surface));border:3px solid var(--c-border);border-radius:var(--radius-md);box-shadow:var(--shadow-3);padding:var(--s-5);margin-bottom:var(--s-5)}
 .add-form h3{font-family:var(--font-display);font-weight:800;font-size:var(--fs-h3);line-height:1.2;color:var(--c-ink);margin-bottom:14px}
 .add-form .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 .add-form label{font-size:.75rem;font-weight:800;color:var(--c-ink-muted);text-transform:uppercase;letter-spacing:.03em;display:block;margin-bottom:4px}
@@ -66,7 +66,7 @@
   </tr></thead>
   <tbody>
   {% for a in achievements %}
-  <tr>
+  <tr data-tier="{{ a.tier }}">
     <td>{{ a.id }}</td>
     <td>{% if a.photo_url %}<img class="thumb" src="{{ a.photo_url }}" alt="" width="32" height="32">{% endif %}{{ a.name }}</td>
     <td>{{ a.grade }}</td>
