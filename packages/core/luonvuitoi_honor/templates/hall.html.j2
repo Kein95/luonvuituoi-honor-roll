@@ -1,10 +1,157 @@
 {% extends "base.html.j2" %}
 {% block nav_roll %}{% endblock %}{% block nav_hall %}active{% endblock %}
 {% block styles %}
-.hof-hero{text-align:center;margin-bottom:var(--s-6)}
-.hof-hero h2{font-family:var(--font-display);font-weight:800;font-size:var(--fs-h2);color:var(--c-ink)}
-.hof-hero p{color:var(--c-ink-muted);font-weight:600;margin-top:6px}
+/* — Hall of Fame: VIP plaque hero + podium top-3 — */
+.hof-hero{margin-bottom:var(--s-6)}
+.hof-plaque{
+  position:relative; overflow:hidden; isolation:isolate;
+  text-align:center; color:#FAFAF9;
+  padding:clamp(24px,4vw,40px) clamp(16px,4vw,40px);
+  border:4px solid transparent; border-radius:var(--radius-md);
+  background-origin:border-box; background-clip:padding-box,border-box;
+  background-image:
+    linear-gradient(180deg,#26211D 0%,#1C1917 52%,#0C0A09 100%),
+    linear-gradient(135deg,#A16207 0%,#F5C518 14%,#FFE08A 29%,#A16207 43%,#F5C518 57%,#FFE08A 71%,#A16207 86%,#F5C518 100%);
+  box-shadow:var(--shadow-3);
+}
+.hof-plaque::after{
+  content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:linear-gradient(180deg,rgba(245,197,24,.14) 0%,rgba(28,25,23,0) 42%,rgba(255,224,138,.06) 100%);
+}
+.hof-plaque-inner{position:relative; z-index:1}
+.plaque-trophy{width:44px; height:44px; display:block; margin:0 auto var(--s-3); color:#F5C518}
+.plaque-row{display:flex; align-items:center; justify-content:center; gap:clamp(8px,2.5vw,22px)}
+.plaque-laurel{width:clamp(30px,4.5vw,48px); height:clamp(30px,4.5vw,48px); flex:0 0 auto; color:#F5C518}
+.plaque-laurel-r{transform:scaleX(-1)}
+.hof-plaque h2{
+  font-family:Georgia,"Times New Roman",serif; font-weight:700;
+  font-size:clamp(1.5rem,4.4vw,2.9rem); line-height:1.12;
+  letter-spacing:.08em; text-transform:uppercase; color:#FAFAF9;
+  overflow-wrap:anywhere;
+}
+.hof-plaque p{
+  font-family:var(--font-body); font-size:var(--fs-small); font-weight:600;
+  letter-spacing:.02em; color:#D6D3D1; margin-top:6px;
+}
+.podium{
+  display:flex; align-items:flex-end; justify-content:center;
+  gap:clamp(16px,2.6vw,28px); padding:28px 0 var(--s-6);
+}
+.pod-card{
+  position:relative; flex:1 1 0; max-width:300px; min-width:0;
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+  text-decoration:none; overflow:hidden; cursor:pointer;
+  padding:var(--s-5) var(--s-4) var(--s-4);
+  background:var(--c-hall-bg,var(--c-surface));
+  border:3px solid var(--c-ink-deep); border-radius:var(--radius-md);
+  box-shadow:var(--shadow-3);
+  transition:transform 80ms ease,box-shadow 80ms ease;
+}
+.pod-card::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:10px;
+  background:var(--pod-band,linear-gradient(90deg,#8A5227 0%,#CD8A54 30%,#F2C9A6 55%,#CD8A54 75%,#8A5227 100%));
+}
+.pod-card[data-rank="2"]{
+  --pod-band:linear-gradient(90deg,#8E97A8 0%,#E7EAF1 30%,#FFFFFF 50%,#C0C6D4 70%,#8E97A8 100%);
+  order:1;
+}
+.pod-card[data-rank="3"]{
+  --pod-band:linear-gradient(90deg,#8A5227 0%,#CD8A54 30%,#F2C9A6 55%,#CD8A54 75%,#8A5227 100%);
+  order:3;
+}
+.pod-card[data-rank="1"]{
+  --pod-band:linear-gradient(90deg,#A16207 0%,#F5C518 25%,#FFE08A 50%,#F5C518 75%,#A16207 100%);
+  order:2; z-index:2;
+  padding-top:var(--s-6);
+  transform:translateY(-14px) scale(1.06); transform-origin:bottom center;
+}
+.pod-chip{
+  position:absolute; top:18px; left:14px; z-index:2;
+  width:42px; height:42px; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-family:var(--font-display); font-weight:800; font-size:1rem; line-height:1;
+  color:#1C1917;
+  background:radial-gradient(circle at 30% 28%,#FFF3B0 0%,#F5C518 40%,#D19A0A 70%,#A16207 100%);
+  border:2px solid #1C1917;
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.78),inset 0 -2px 3px rgba(0,0,0,.28),2px 2px 0 rgba(12,10,9,.35);
+  text-shadow:0 1px 0 rgba(255,255,255,.5);
+}
+.pod-card[data-rank="2"] .pod-chip{
+  background:radial-gradient(circle at 30% 28%,#FFFFFF 0%,#E7EAF1 40%,#C0C6D4 70%,#8E97A8 100%);
+}
+.pod-card[data-rank="3"] .pod-chip{
+  background:radial-gradient(circle at 30% 28%,#FBE3CE 0%,#E0A777 40%,#CD8A54 70%,#8A5227 100%);
+}
+.pod-crown{width:34px; height:34px; display:block; margin-bottom:2px; color:#8A5A00}
+.pod-watermark{display:none}
+.pod-card .avatar{
+  width:84px; height:84px; border-radius:50%; object-fit:cover; display:block;
+  margin:8px auto 0; border:3px solid var(--c-ink-deep);
+}
+.pod-card[data-rank="1"] .avatar{width:96px; height:96px}
+.pod-card .ico{width:72px; height:72px; margin:8px auto 0; display:block}
+.pod-card[data-rank="1"] .ico{width:84px; height:84px}
+.pod-card .nm{
+  font-family:var(--font-display); font-weight:800; font-size:1.125rem; line-height:1.25;
+  color:var(--c-ink); margin-top:8px; overflow-wrap:anywhere;
+}
+.pod-card[data-rank="1"] .nm{font-size:1.25rem}
+.pod-card .sub{font-size:var(--fs-small); font-weight:600; color:var(--c-ink-muted); margin-top:3px; overflow-wrap:anywhere}
+.pod-card .badge{margin-top:10px}
+.pod-card .cnt{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; margin-top:8px;
+  font-weight:800; color:var(--c-ink); font-size:var(--fs-small);
+}
+.pod-card .cnt svg{width:16px; height:16px; flex:0 0 auto}
+.pod-card:hover{transform:translate(-2px,-2px); box-shadow:var(--shadow-hover)}
+.pod-card:active{transform:translate(1px,1px); box-shadow:var(--shadow-1)}
+.pod-card[data-rank="1"]:hover{transform:translate(-2px,-2px) translateY(-14px) scale(1.06)}
+.pod-card[data-rank="1"]:active{transform:translateY(-12px) scale(1.05)}
+.podium-1 .pod-card[data-rank="1"],.podium-2 .pod-card[data-rank="1"]{order:1}
+.podium-2 .pod-card[data-rank="2"]{order:2}
+.pod-card:focus-visible{outline:3px solid var(--c-focus); outline-offset:3px}
+
+/* Claymorphism: cream podium cards, 4px soft-metal rings, laurel watermark on #1. */
+html[data-theme="clay"] .hof-plaque{border-radius:var(--radius-lg)}
+html[data-theme="clay"] .pod-card{
+  border:4px solid transparent; border-radius:var(--clay-radius-card);
+  background-origin:border-box; background-clip:padding-box,border-box;
+  background-image:
+    linear-gradient(#FFFBF2,#FFFBF2),
+    linear-gradient(135deg,#A16207 0%,#F5C518 20%,#FFE08A 40%,#A16207 60%,#F5C518 80%,#A16207 100%);
+  box-shadow:var(--shadow-3);
+  transition:transform var(--clay-spring),box-shadow 180ms ease;
+}
+html[data-theme="clay"] .pod-card[data-rank="2"]{
+  background-image:
+    linear-gradient(#FFFBF2,#FFFBF2),
+    linear-gradient(135deg,#8E97A8 0%,#E7EAF1 22%,#FFFFFF 40%,#C0C6D4 62%,#8E97A8 100%);
+}
+html[data-theme="clay"] .pod-card[data-rank="3"]{
+  background-image:
+    linear-gradient(#FFFBF2,#FFFBF2),
+    linear-gradient(135deg,#8A5227 0%,#CD8A54 22%,#F2C9A6 40%,#CD8A54 62%,#8A5227 100%);
+}
+html[data-theme="clay"] .pod-card::before{
+  height:8px; top:4px; left:4px; right:4px;
+  border-radius:calc(var(--clay-radius-card) - 4px) calc(var(--clay-radius-card) - 4px) 0 0;
+}
+html[data-theme="clay"] .pod-chip{border:0; box-shadow:var(--shadow-2),inset 0 2px 2px rgba(255,255,255,.78)}
+html[data-theme="clay"] .pod-card .avatar{border:0; box-shadow:var(--shadow-2)}
+html[data-theme="clay"] .pod-card .ico{filter:drop-shadow(3px 4px 6px rgba(72,82,150,.22))}
+html[data-theme="clay"] .pod-card:hover{transform:none; box-shadow:var(--shadow-hover)}
+html[data-theme="clay"] .pod-card:active{transform:scale(.97); box-shadow:var(--shadow-2)}
+html[data-theme="clay"] .pod-card[data-rank="1"]:hover{transform:translateY(-14px) scale(1.06)}
+html[data-theme="clay"] .pod-card[data-rank="1"]:active{transform:translateY(-12px) scale(1.05)}
+html[data-theme="clay"] .pod-card[data-rank="1"] .pod-watermark{
+  display:block; position:absolute; right:-18px; bottom:-14px; z-index:0;
+  width:150px; height:150px; color:#A16207; opacity:.12; pointer-events:none;
+}
+html[data-theme="clay"] .pod-card > *:not(.pod-watermark):not(.pod-chip){position:relative; z-index:1}
+
+/* Rest of the hall: existing tier-band cards, subordinate to the podium. */
 .hof-grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.hof-grid-rest{margin-top:var(--s-7)}
 .hof-card{display:block;text-decoration:none;position:relative;overflow:visible;text-align:center;background:var(--c-hall-bg,var(--c-surface));border:3px solid var(--c-border);border-top:12px solid var(--tier-band,var(--mc,var(--brand-primary)));border-radius:var(--radius-md);box-shadow:var(--shadow-3);padding:var(--s-5) var(--s-4);cursor:pointer;transition:transform 80ms ease,box-shadow 80ms ease}
 .hof-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-hover)}
 .hof-card:active{transform:translate(1px,1px);box-shadow:var(--shadow-1)}
@@ -18,44 +165,117 @@
 .hof-card .badge{margin-top:10px}
 .hof-card .cnt{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-weight:800;color:var(--c-ink);font-size:var(--fs-small)}
 .hof-card .cnt svg{width:16px;height:16px;flex:0 0 auto}
+
+@media(max-width:720px){
+  .podium{flex-direction:column;align-items:stretch;gap:16px;padding:8px 0 var(--s-5)}
+  .pod-card{order:0;flex:0 0 auto;max-width:none;transform:none}
+  .pod-card[data-rank="1"]{order:0;transform:none;padding-top:var(--s-5);border-width:4px;box-shadow:var(--shadow-3)}
+  .pod-card[data-rank="1"]:hover,.pod-card[data-rank="1"]:active{transform:none}
+  html[data-theme="clay"] .pod-card[data-rank="1"],
+  html[data-theme="clay"] .pod-card[data-rank="1"]:hover,
+  html[data-theme="clay"] .pod-card[data-rank="1"]:active{transform:none}
+}
 @media(max-width:560px){
   .hof-grid{grid-template-columns:minmax(0,1fr)}
   .hof-card{padding:20px 16px}
+  .plaque-trophy{width:36px; height:36px}
+}
+@media print{
+  .hof-plaque,.hof-plaque h2,.hof-plaque p,.plaque-trophy,.plaque-laurel{color:#000 !important}
+  .hof-plaque{background:#FFFFFF !important;background-image:none !important;border:1px solid #000 !important;border-radius:0 !important;box-shadow:none !important}
+  .hof-plaque::after{display:none !important}
+  .pod-card,.pod-card[data-rank="1"]{transform:none !important;box-shadow:none !important;border:1px solid #000 !important;background:#FFFFFF !important;background-image:none !important;border-radius:0 !important}
+  .pod-card::before,.pod-watermark{display:none !important}
 }
 {% endblock %}
 {% block content %}
-<div class="hof-hero">
-  <h2>{{ locale.hall.title }}</h2>
-  <p>{{ locale.hall.subtitle }}</p>
-</div>
+{% macro star_body(s) %}
+  {% if s.photo_url %}<img class="avatar" src="{{ s.photo_url }}" alt="{{ s.name }}" width="96" height="96" loading="lazy">{% else %}
+  <svg class="ico medal-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <path class="medal-ribbon" d="M20 2h9l7 22-7 3z"/>
+    <path class="medal-ribbon" d="M44 2h-9l-7 22 7 3z"/>
+    <circle class="medal-disc" cx="32" cy="40" r="18"/>
+    <circle class="medal-ring" cx="32" cy="40" r="11"/>
+  </svg>
+  {% endif %}
+  <div class="nm">{{ s.name }}</div>
+  {% if s.grade %}<div class="sub">{{ locale.roll.grade_label }} {{ s.grade }}</div>{% endif %}
+  {% if s.school %}<div class="sub">{{ s.school }}</div>{% endif %}
+  <span class="badge"><span class="dot" style="--mc:{{ s.medal_color }}"></span>{{ s.medal_label }}</span>
+  <span class="cnt">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path class="medal-ribbon" d="M8.5 15.5 7 22l5-2.5L17 22l-1.5-6.5z"/>
+      <circle class="medal-disc" cx="12" cy="10" r="7"/>
+      <circle class="medal-ring" cx="12" cy="10" r="4"/>
+    </svg>
+    {{ s.count }} {{ locale.hall.medals }}
+  </span>
+{% endmacro %}
 {% if stars %}
-<div class="hof-grid">
-  {% for s in stars %}
-  <a class="hof-card" style="--mc:{{ s.medal_color }}" data-tier="{{ s.tier }}" href="/search?q={{ s.name | urlencode }}">
-    {% if loop.index <= 3 %}<span class="hof-rank" data-tier="{{ ['gold','silver','bronze'][loop.index0] }}">#{{ loop.index }}</span>{% endif %}
-    {% if s.photo_url %}<img class="avatar" src="{{ s.photo_url }}" alt="{{ s.name }}" width="84" height="84" loading="lazy">{% else %}
-    <svg class="ico medal-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <path class="medal-ribbon" d="M20 2h9l7 22-7 3z"/>
-      <path class="medal-ribbon" d="M44 2h-9l-7 22 7 3z"/>
-      <circle class="medal-disc" cx="32" cy="40" r="18"/>
-      <circle class="medal-ring" cx="32" cy="40" r="11"/>
+<div class="hof-hero hof-plaque">
+  <div class="hof-plaque-inner">
+    <svg class="plaque-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M8 4h8v3a4 4 0 0 1-8 0V4z"/>
+      <path d="M8 5H5a3 3 0 0 0 3 4M16 5h3a3 3 0 0 1-3 4"/>
+      <path d="M12 11v4M10 15h4v5h-4zM8 20h8"/>
+    </svg>
+    <div class="plaque-row">
+      <svg class="plaque-laurel" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M38 44C30 40 22 30 18 14"/>
+        <path d="M34 38c4-1 7-3 8-6-4 0-7 2-8 6z"/>
+        <path d="M30 32c-4-1-7-3-8-6 4 0 7 2 8 6z"/>
+        <path d="M26 26c4-1 7-3 8-6-4 0-7 2-8 6z"/>
+        <path d="M22 20c-4-1-7-3-8-6 4 0 7 2 8 6z"/>
+        <path d="M19 14c3-2 5-5 5-8-3 1-5 4-5 8z"/>
+      </svg>
+      <div>
+        <h2>{{ locale.hall.title }}</h2>
+        <p>{{ locale.hall.subtitle }}</p>
+      </div>
+      <svg class="plaque-laurel plaque-laurel-r" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M38 44C30 40 22 30 18 14"/>
+        <path d="M34 38c4-1 7-3 8-6-4 0-7 2-8 6z"/>
+        <path d="M30 32c-4-1-7-3-8-6 4 0 7 2 8 6z"/>
+        <path d="M26 26c4-1 7-3 8-6-4 0-7 2-8 6z"/>
+        <path d="M22 20c-4-1-7-3-8-6 4 0 7 2 8 6z"/>
+        <path d="M19 14c3-2 5-5 5-8-3 1-5 4-5 8z"/>
+      </svg>
+    </div>
+  </div>
+</div>
+{% set podium = stars[:3] %}
+{% set rest = stars[3:] %}
+<div class="podium podium-{{ podium|length }}">
+  {% for s in podium %}
+  <a class="pod-card" data-rank="{{ loop.index }}" data-tier="{{ s.tier }}" style="--mc:{{ s.medal_color }}" href="/search?q={{ s.name | urlencode }}">
+    {% if loop.index == 1 %}
+    <svg class="pod-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M3 7.5l4.2 3.2L12 4l4.8 6.7L21 7.5l-1.8 9.5H4.8L3 7.5z"/>
+      <path d="M5 20h14"/>
+    </svg>
+    <svg class="pod-watermark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M38 44C30 40 22 30 18 14"/>
+      <path d="M34 38c4-1 7-3 8-6-4 0-7 2-8 6z"/>
+      <path d="M30 32c-4-1-7-3-8-6 4 0 7 2 8 6z"/>
+      <path d="M26 26c4-1 7-3 8-6-4 0-7 2-8 6z"/>
+      <path d="M22 20c-4-1-7-3-8-6 4 0 7 2 8 6z"/>
+      <path d="M19 14c3-2 5-5 5-8-3 1-5 4-5 8z"/>
     </svg>
     {% endif %}
-    <div class="nm">{{ s.name }}</div>
-    {% if s.grade %}<div class="sub">{{ locale.roll.grade_label }} {{ s.grade }}</div>{% endif %}
-    {% if s.school %}<div class="sub">{{ s.school }}</div>{% endif %}
-    <span class="badge"><span class="dot" style="--mc:{{ s.medal_color }}"></span>{{ s.medal_label }}</span>
-    <span class="cnt">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path class="medal-ribbon" d="M8.5 15.5 7 22l5-2.5L17 22l-1.5-6.5z"/>
-        <circle class="medal-disc" cx="12" cy="10" r="7"/>
-        <circle class="medal-ring" cx="12" cy="10" r="4"/>
-      </svg>
-      {{ s.count }} {{ locale.hall.medals }}
-    </span>
+    <span class="pod-chip">#{{ loop.index }}</span>
+    {{ star_body(s) }}
   </a>
   {% endfor %}
 </div>
+{% if rest %}
+<div class="hof-grid hof-grid-rest">
+  {% for s in rest %}
+  <a class="hof-card" style="--mc:{{ s.medal_color }}" data-tier="{{ s.tier }}" href="/search?q={{ s.name | urlencode }}">
+    {{ star_body(s) }}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
 {% else %}
 <div class="empty">
   <svg class="big" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 21l5-2.5L17 21l-1.5-8.5"/></svg>
