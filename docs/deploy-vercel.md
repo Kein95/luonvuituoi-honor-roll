@@ -18,10 +18,10 @@ The scaffolded config ships a `2027` edition flagged `"upcoming": true` (alongsi
 `data/honor-demo.db` is **not committed** — `.gitignore` ignores `data/*.db` and `**/data/*.db`. The root `vercel.json` sets:
 
 ```json
-"buildCommand": "python3 scripts/prepare_demo_db.py"
+"buildCommand": "python3 -m pip install --quiet ./packages/core ./packages/cli && python3 scripts/prepare_demo_db.py"
 ```
 
-`scripts/prepare_demo_db.py` projects the committed synthetic JSON (`examples/demo-honor/data/demo-2025.json` and `demo-teams-2025.json`) into `data/honor-demo.db` using replace semantics, then checks the exact before/deleted/inserted/after counts and exits non-zero on mismatch. Vercel's `includeFiles` bundles the freshly built `data/**` into the serverless function.
+The build command runs before Vercel's Python builder creates its function venv, so it installs the toolkit packages (and their declared third-party dependencies) into the build Python first, then regenerates the DB. `scripts/prepare_demo_db.py` projects the committed synthetic JSON (`examples/demo-honor/data/demo-2025.json` and `demo-teams-2025.json`) into `data/honor-demo.db` using replace semantics, then checks the exact before/deleted/inserted/after counts and exits non-zero on mismatch. Vercel's `includeFiles` bundles the freshly built `data/**` into the serverless function.
 
 - **Local proof**: `python scripts/prepare_demo_db.py` regenerates the DB from JSON in a fresh checkout; `--dry-run` prints planned counts without writing.
 - **No `.vercelignore`**: the repo relies on `.gitignore` for local DB files; `.vercelignore` is intentionally absent so the `data/**` `includeFiles` glob can pick up the DB produced during the build step.
