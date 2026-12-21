@@ -54,13 +54,15 @@ pip install -e ./packages/core -e ./packages/cli
 
 lvt-honor init my-awards
 cd my-awards
-lvt-honor import results.csv --competition demo-a --year 2025 --replace
+lvt-honor import results.csv --competition demo-a --year 2027 --replace
 lvt-honor dev                             # http://localhost:5000
 ```
 
+The scaffolded config ships archived 2025 editions plus upcoming 2027 editions (`"upcoming": true`) so the rollover is config-only; clear the flag once results are published (see [Season rollout](docs/season-rollout.md)).
+
 ## 🎬 Reference demo
 
-The `examples/demo-honor/` project ships with **synthetic placeholder data** (anonymized students X/Y/Z, schools labeled "School") so you can explore every surface without any real personal data:
+The `examples/demo-honor/` project ships with **synthetic placeholder data** (anonymized students X/Y/Z, schools labeled "School") so you can explore every surface without any real personal data; its config also declares upcoming 2026/2027 editions for the "coming soon" banner:
 
 ```bash
 cd examples/demo-honor
@@ -77,7 +79,7 @@ lvt-honor dev                                                            # http:
 | Command | What it does |
 |---|---|
 | `lvt-honor init <dir>` | Scaffold a new project (atomic, config validated on write). |
-| `lvt-honor import <file>` | Load achievements from CSV / Excel / JSON (`--replace` for idempotent re-import). |
+| `lvt-honor import <file>` | Load achievements from CSV / Excel / JSON (`--dry-run` to preview exact counts; `--replace` for idempotent re-import with before/deleted/inserted/skipped/after counts). |
 | `lvt-honor import-teams <file.json>` | Load team / group awards. |
 | `lvt-honor seed --count N` | Generate fake achievements for local preview. |
 | `lvt-honor dev` | Run the portal locally (Flask, per-request CSP nonce + security headers). |
@@ -94,7 +96,7 @@ lvt-honor dev                                                            # http:
   ],
   "editions": [
     { "competition_id": "demo-a", "year": 2025, "label": "…" },
-    { "competition_id": "demo-a", "year": 2026, "label": "…", "upcoming": true }
+    { "competition_id": "demo-a", "year": 2027, "label": "Năm học 2026-2027 - …", "upcoming": true }
   ],
   "medals": { "GOLD": { "rank": 1, "label_en": "Gold", "label_vi": "Huy chương Vàng", "color": "#FFD700", "icon": "🥇" } },
   "team_awards": { "CHAMPION": { "rank": 1, "label_en": "Champion", "label_vi": "Vô địch", "color": "#FFD700", "icon": "🏆" } },
@@ -106,15 +108,16 @@ lvt-honor dev                                                            # http:
 
 ## ☁️ Deploy
 
-- **Vercel**: Run `vercel deploy` against the scaffolded `api/index.py`.
+- **Vercel**: Run `vercel deploy` against the scaffolded `api/index.py`. The binary DB is **not committed**; the root `vercel.json` `buildCommand` runs `scripts/prepare_demo_db.py` to regenerate `data/honor-demo.db` from the committed synthetic JSON before bundling. See [Deploy on Vercel](docs/deploy-vercel.md) and [Season rollout](docs/season-rollout.md).
 - **Docker**: Run `docker compose up -d` against the repo-root `wsgi.py`.
 
 Environment variables (set in your host / `.env`, never committed):
 
 | Var | Purpose |
 |---|---|
-| `ADMIN_PASSWORD` | Enables admin login. Unset = admin stays locked. |
-| `SECRET_KEY` | Signs the session cookie (set a long random value in production). |
+| `ADMIN_PASSWORD` | Enables admin login. Unset = admin stays locked. Required in production when `admin.enabled: true`. |
+| `SECRET_KEY` | Signs the session cookie (random value, at least 32 bytes in production). |
+| `HONOR_ENV` | `production` (aliases `prod`/`enforce`) fails fast on insecure admin defaults; `development` (aliases `dev`/`test`/`local`) warns instead. Unset defaults to production when `VERCEL_ENV=production`, otherwise development. |
 | `ADMIN_LOGIN_MAX_ATTEMPTS` / `ADMIN_LOGIN_LOCKOUT_SECONDS` | Login brute-force guard (defaults 5 / 60s). |
 | `PUBLIC_BASE_URL` | Canonical origin for `<link rel=canonical>` and `og:url`. |
 | `ALLOWED_ORIGINS` | Comma-separated CORS allow-list for `/api/*` (`*` for any). |
@@ -129,6 +132,8 @@ packages/
   cli/     # luonvuitoi-honor-cli: lvt-honor scaffolder + Flask dev server
 examples/
   demo-honor/   # full-feature reference project (synthetic data)
+scripts/
+  prepare_demo_db.py  # regenerate demo DB from committed JSON at build time
 ```
 
 ## 📫 Contact
@@ -138,4 +143,4 @@ examples/
 
 ## 📄 License
 
-MIT © LUONVUITUOI-HONOR ROLL contributors.
+MIT © 2027 LUONVUITUOI-HONOR ROLL contributors.

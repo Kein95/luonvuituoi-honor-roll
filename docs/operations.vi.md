@@ -44,10 +44,10 @@ Cổng thông tin lưu trữ các thành tích trong cơ sở dữ liệu SQLite
 
 ```bash
 # Liệt kê tất cả các thành tích cho một cuộc thi và năm cụ thể
-sqlite3 data/honor.db "SELECT name, school, medal, subject_code FROM achievements WHERE competition_id = 'demo-a' AND year = 2025 ORDER BY name;"
+sqlite3 data/honor.db "SELECT name, school, medal, subject_code FROM achievements WHERE competition_id = 'demo-a' AND year = 2027 ORDER BY name;"
 
 # Đếm huy chương theo cấp
-sqlite3 data/honor.db "SELECT medal, COUNT(*) FROM achievements WHERE year = 2025 GROUP BY medal;"
+sqlite3 data/honor.db "SELECT medal, COUNT(*) FROM achievements WHERE year = 2027 GROUP BY medal;"
 
 # Tìm học sinh trùng lặp (cùng candidate_no, tên khác nhau). Kiểm tra chất lượng dữ liệu
 sqlite3 data/honor.db "SELECT candidate_no, COUNT(DISTINCT name) FROM achievements GROUP BY candidate_no HAVING COUNT(DISTINCT name) > 1;"

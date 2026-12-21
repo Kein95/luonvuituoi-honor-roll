@@ -4,12 +4,24 @@ All notable changes to LUONVUITUOI-HONOR ROLL. Format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 ### Added
 
 - **Login brute-force rate limiting**: Per-IP guard locks the login form after `ADMIN_LOGIN_MAX_ATTEMPTS` (default 5) failed attempts for `ADMIN_LOGIN_LOCKOUT_SECONDS` (default 60); returns HTTP 429 + `Retry-After` while locked. In-process (single-instance) by design.
 - **CSRF protection on admin writes**: Per-session token, hidden field on the login form and `X-CSRF-Token` header on the admin write API; missing/invalid token returns 403 (API) or 400 (login form). Token rotates on login and logout.
 - **Audit logging**: Login success/failure/lockout and admin add/delete are appended to an `admin_activity` SQLite table (timestamp, action, IP, target).
 - **Docs parity with LUONVUITUOI-CERT**: All docs now bilingual (EN + VI); new guides include user guide, admin auth, operations, security, and troubleshooting.
+- **2027 season rollover (config-only)**: Root `honor.config.json`, `examples/demo-honor/honor.config.json`, and the `lvt-honor init` scaffold template declare 2027 editions with `"upcoming": true` alongside the existing 2025/2026 editions; the public UI shows them in the "coming soon" banner and year facets. New `docs/season-rollout.md` (VI) checklist added to the MkDocs nav.
+- **Production boot guard**: `HONOR_ENV=production` (aliases `prod`, `enforce`; implied by `VERCEL_ENV=production`) refuses to start while `admin.enabled: true` and `ADMIN_PASSWORD`/`SECRET_KEY` are missing, placeholder, or shorter than 32 bytes, or when debug env flags are on; development mode logs loud warnings. Unknown `HONOR_ENV` fails closed.
+- **Idempotent import counts + dry-run**: `lvt-honor import --dry-run` validates and prints planned counts without creating the DB; `import` and `import-teams` print exact `before/deleted/inserted/skipped/after` counts and exit non-zero on mismatch. New `count_edition`, `count_teams_edition`, and `plan_ingest` engine helpers.
+- **Demo DB regeneration script**: `scripts/prepare_demo_db.py` rebuilds `data/honor-demo.db` from committed synthetic JSON with replace semantics and exact-count checks; root `vercel.json` runs it as `buildCommand`.
+
+### Changed
+
+- **No binary DB in git**: The committed `data/honor-demo.db` is removed; Vercel regenerates it from JSON at build time and bundles `data/**` via `includeFiles`. `docs/deploy-vercel.md` (EN/VI), README, and scaffold docs describe the build-time regeneration and production boot guard.
+- **Docs drift fixed**: `docs/config-reference.md` (EN/VI) now describes built-in session authentication instead of claiming none; `docs/security.md` (EN/VI) corrects admin/CORS claims; quickstart, README, operations queries, and scaffold README show the 2027 upcoming edition; `.env.example` files document `HONOR_ENV` and 32-byte `SECRET_KEY`.
+- **Copyright + versions**: bumped core, CLI, and workspace versions to 0.2.0 (`luonvuitoi-honor>=0.2.0` dependency floor); LICENSE and MkDocs copyright updated to 2027.
 
 ## [0.1.0] - 2026-06-15
 

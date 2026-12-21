@@ -37,6 +37,10 @@ Phiên được lưu trong cookie Flask đã ký, kèm các lớp bảo vệ sau
 export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 ```
 
+### Chốt chặn khởi động production
+
+Ứng dụng xác định chế độ khởi động từ `HONOR_ENV`: `production` (bí danh `prod`, `enforce`) hoặc `VERCEL_ENV=production` từ chối khởi động khi `admin.enabled: true` mà `ADMIN_PASSWORD` hoặc `SECRET_KEY` thiếu, là giá trị mẫu (`change-me...`), hoặc `SECRET_KEY` ngắn hơn 32 byte; cũng từ chối cờ debug (`FLASK_DEBUG`, `HONOR_DEBUG`, `DEBUG`). `development` (bí danh `dev`, `test`, `local`, hoặc để trống khi chạy cục bộ) chỉ ghi cảnh báo rõ. `HONOR_ENV` không hợp lệ sẽ fail closed.
+
 ### Chính sách bảo mật nội dung (CSP)
 
 Mọi phản hồi HTML đều có header `Content-Security-Policy` kèm nonce riêng cho từng yêu cầu, qua đó chặn việc chèn mã kịch bản nội tuyến.
@@ -51,9 +55,9 @@ Mọi phản hồi HTML đều có header `Content-Security-Policy` kèm nonce r
 
 Khi đó, các yêu cầu đến `/login`, `/admin` hoặc `/api/admin/*` đều trả về HTTP 404.
 
-## Tính năng tăng cường (đang phát triển)
+## Tính năng tăng cường (đã phát hành trong 0.2.0)
 
-Các tính năng sau đang được bổ sung song song và đã có mặt trong các bản dựng hiện tại:
+Các tính năng sau đã có trong bản dựng hiện tại:
 
 ### Giới hạn tần suất chống đăng nhập vét cạn
 

@@ -2,8 +2,11 @@
 
 from luonvuitoi_honor.ingest.base import IngestError, IngestResult
 from luonvuitoi_honor.ingest.orchestrator import (
+    count_edition,
+    count_teams_edition,
     ingest_rows,
     ingest_teams,
+    plan_ingest,
     project_row,
     replace_edition,
     replace_teams_edition,
@@ -13,8 +16,11 @@ from luonvuitoi_honor.ingest.readers import read_csv, read_excel, read_file, rea
 __all__ = [
     "IngestError",
     "IngestResult",
+    "count_edition",
+    "count_teams_edition",
     "ingest_rows",
     "ingest_teams",
+    "plan_ingest",
     "project_row",
     "replace_edition",
     "replace_teams_edition",

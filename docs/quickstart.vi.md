@@ -18,7 +18,7 @@ lvt-honor init my-awards --name "My Awards" --slug my-awards --locale vi
 cd my-awards
 ```
 
-Lệnh này tạo `honor.config.json`, `api/index.py`, `requirements.txt`, và `README.md`.
+Lệnh này tạo `honor.config.json`, `api/index.py`, `requirements.txt`, và `README.md`. Cấu hình scaffold có sẵn phiên bản 2025 lưu trữ cùng phiên bản 2027 sắp diễn ra (`"upcoming": true`), nên banner mùa mới hiển thị ngay; đặt `"upcoming": false` khi đã công bố kết quả.
 
 ## 3. Chuẩn bị kết quả
 
@@ -46,11 +46,15 @@ File nguồn có thể là CSV, Excel, hoặc JSON. Các cột được ánh x�
 
 ## 4. Nhập dữ liệu
 
+Sao lưu `data/<slug>.db`, xem trước số đếm chính xác, rồi thay thế:
+
 ```bash
-lvt-honor import results.csv --competition demo-a --year 2025 --replace
+cp data/my-awards.db data/my-awards.db.$(date +%Y%m%d-%H%M%S).bak
+lvt-honor import results.csv --competition demo-a --year 2027 --dry-run
+lvt-honor import results.csv --competition demo-a --year 2027 --replace
 ```
 
-`--replace` xoá các dòng cũ của kỳ đó trước, nên nhập lại là idempotent.
+`--replace` xoá các dòng cũ của kỳ đó trước, nên nhập lại là idempotent. Lệnh in `edition <id> <year>: before=… deleted=… inserted=… skipped=… after=…` và thoát mã khác 0 nếu số đếm lệch. Chạy lại đúng lệnh `--replace` cho kết quả giống hệt, không trùng lặp. Xem checklist đầy đủ ở [Kế hoạch mùa giải](season-rollout.md).
 
 ## 5. Chạy
 
@@ -72,4 +76,5 @@ lvt-honor seed --count 60
 
 - [:material-cog: Tham khảo cấu hình](config-reference.md)
 - [:material-sitemap: Kiến trúc](architecture.md)
+- [:material-calendar-check: Kế hoạch mùa giải](season-rollout.md): Checklist dựng portal mùa mới (cấu hình → phiên bản → nhập dữ liệu → bí mật → triển khai → xác minh).
 - [:material-cloud: Triển khai](deploy-vercel.md)

@@ -19,6 +19,7 @@ def test_version_flag() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
     assert "lvt-honor" in result.stdout
+    assert "0.2.0" in result.stdout
 
 
 def test_no_args_shows_help() -> None:
@@ -57,6 +58,10 @@ def test_init_scaffolds_valid_project(tmp_path: Path) -> None:
     cfg = load_config(target / "honor.config.json")
     assert cfg.project.name == "My Roll"
     assert cfg.project.locale == "vi"
+    # Scaffold ships a future upcoming edition, not a 2025-only config.
+    upcoming_2027 = [e for e in cfg.editions if e.year == 2027]
+    assert upcoming_2027 and all(e.upcoming for e in upcoming_2027)
+    assert any(e.year == 2025 for e in cfg.editions)
 
 
 def test_init_refuses_non_empty_target(tmp_path: Path) -> None:

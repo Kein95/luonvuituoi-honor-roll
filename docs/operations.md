@@ -44,10 +44,10 @@ The portal stores achievements in an SQLite database at `data/<slug>.db` (path d
 
 ```bash
 # List all achievements for a specific competition and year
-sqlite3 data/honor.db "SELECT name, school, medal, subject_code FROM achievements WHERE competition_id = 'demo-a' AND year = 2025 ORDER BY name;"
+sqlite3 data/honor.db "SELECT name, school, medal, subject_code FROM achievements WHERE competition_id = 'demo-a' AND year = 2027 ORDER BY name;"
 
 # Count medals by tier
-sqlite3 data/honor.db "SELECT medal, COUNT(*) FROM achievements WHERE year = 2025 GROUP BY medal;"
+sqlite3 data/honor.db "SELECT medal, COUNT(*) FROM achievements WHERE year = 2027 GROUP BY medal;"
 
 # Find duplicate students (same candidate_no, different names; data quality check)
 sqlite3 data/honor.db "SELECT candidate_no, COUNT(DISTINCT name) FROM achievements GROUP BY candidate_no HAVING COUNT(DISTINCT name) > 1;"

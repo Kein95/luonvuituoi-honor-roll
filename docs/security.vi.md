@@ -25,7 +25,7 @@ Tóm tắt:
 
 ## Triển khai khu vực quản trị một cách an toàn
 
-Theo mặc định, khu vực quản trị **chưa an toàn cho môi trường production**. Nếu công khai cổng thông tin, hãy đặt `/admin` sau một proxy ngược để kiểm soát truy cập:
+Khu vực quản trị có xác thực session tích hợp (xem [admin-auth.vi.md](admin-auth.vi.md)); ở chế độ production, boot guard từ chối khởi động khi `admin.enabled: true` mà `ADMIN_PASSWORD`/`SECRET_KEY` thiếu, là giá trị mẫu, hoặc ngắn hơn 32 byte. Các biện pháp proxy ngược / kiểm soát truy cập nền tảng dưới đây vẫn là lớp phòng thủ tùy chọn:
 
 ### Tùy chọn 1: Proxy ngược với Basic Auth (Nginx)
 
@@ -143,7 +143,7 @@ Cơ chế này chặn các cuộc tấn công reflected XSS. Stored XSS không p
 
 ### CORS
 
-Cổng thông tin **không** trả về header CORS. Các trang công khai dành cho người dùng truy cập trực tiếp, không dành cho máy khách API. Nếu cần CORS, hãy bổ sung ở tầng proxy ngược.
+Header CORS **tắt theo mặc định**. Đặt `ALLOWED_ORIGINS` (danh sách origin phân tách bằng dấu phẩy, hoặc `*`) để cho phép yêu cầu cross-origin có header `Origin` tới `/api/*`; phản hồi khớp sẽ có `Access-Control-Allow-Origin` và `Vary: Origin`. Để trống nếu chỉ phục vụ người dùng cùng origin.
 
 ## Xác thực đầu vào
 

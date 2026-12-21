@@ -58,11 +58,13 @@
 ## `editions[]`
 
 ```json
-{ "competition_id": "demo-a", "year": 2025, "label": "Demo Olympiad A 2025" }
+{ "competition_id": "demo-a", "year": 2025, "label": "Demo Olympiad A 2025" },
+{ "competition_id": "demo-a", "year": 2027, "label": "Năm học 2026-2027 - Demo Olympiad A", "upcoming": true }
 ```
 
 - `competition_id` must reference a declared competition (validated cross-field).
 - `(competition_id, year)` pairs must be unique, with one edition per competition per year.
+- Editions accumulate across seasons; rolling to a new year is config-only (no code changes). Set `"upcoming": true` for a declared edition with no data yet — the UI lists its `label` in a "coming soon" banner and includes the year in the filter facets. Clear the flag once results are published. See [Season rollout](season-rollout.md).
 
 ## `medals`
 
@@ -119,4 +121,4 @@ Set any optional column to `null` (or omit it) when your source doesn't have it.
 ```
 
 !!! warning "Admin auth scope"
-    The v0.1 admin surface (`/admin` + `/api/admin/*`) has **no built-in session authentication**. Deployments that expose it publicly must gate it behind a reverse proxy (Basic Auth / OAuth / IP allowlist). See [`SECURITY.md`](https://github.com/Kein95/luonvuituoi-honor-roll/blob/main/SECURITY.md). Set `enabled: false` to disable the write surface entirely.
+    The admin surface (`/admin` + `/api/admin/*`) is protected by **built-in session authentication**: `/login` verifies `ADMIN_PASSWORD`, sets a signed session cookie (`SECRET_KEY`, at least 32 bytes in production), and enforces CSRF tokens, per-IP login rate limiting, and an audit log. In production mode (`HONOR_ENV=production`, or `VERCEL_ENV=production` on Vercel) the app refuses to boot while `enabled: true` and `ADMIN_PASSWORD`/`SECRET_KEY` are missing, placeholder, or weak; in development it logs warnings. See [Admin auth](admin-auth.md) and [Season rollout](season-rollout.md). Set `enabled: false` to disable the write surface entirely.

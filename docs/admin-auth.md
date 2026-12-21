@@ -37,6 +37,10 @@ Sessions are stored in signed Flask cookies with the following protections:
 export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 ```
 
+### Production boot guard
+
+The app resolves boot mode from `HONOR_ENV`: `production` (aliases `prod`, `enforce`) or `VERCEL_ENV=production` refuses to start while `admin.enabled: true` and `ADMIN_PASSWORD` or `SECRET_KEY` are missing, placeholder (`change-me...`), or when `SECRET_KEY` is shorter than 32 bytes; it also refuses debug env flags (`FLASK_DEBUG`, `HONOR_DEBUG`, `DEBUG`). `development` (aliases `dev`, `test`, `local`, or unset locally) logs a loud warning instead. Unknown `HONOR_ENV` fails closed.
+
 ### Content Security Policy
 
 Every HTML response includes a `Content-Security-Policy` header with a per-request nonce, preventing inline script injection.
@@ -51,9 +55,9 @@ Set `admin.enabled: false` in your `honor.config.json` to disable the entire adm
 
 Requests to `/login`, `/admin`, or `/api/admin/*` return HTTP 404.
 
-## Hardening features (in development)
+## Hardening features (shipped in 0.2.0)
 
-The following features are being added concurrently and are present in current builds:
+The following features ship in current builds:
 
 ### Login brute-force rate limiting
 

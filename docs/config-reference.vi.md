@@ -58,11 +58,13 @@
 ## `editions[]`
 
 ```json
-{ "competition_id": "demo-a", "year": 2025, "label": "Demo Olympiad A 2025" }
+{ "competition_id": "demo-a", "year": 2025, "label": "Demo Olympiad A 2025" },
+{ "competition_id": "demo-a", "year": 2027, "label": "Năm học 2026-2027 - Demo Olympiad A", "upcoming": true }
 ```
 
 - `competition_id` phải tham chiếu một cuộc thi đã được khai báo (kiểm tra liên trường).
 - Các cặp `(competition_id, year)` phải là duy nhất: mỗi cuộc thi trong mỗi năm chỉ có một phiên bản.
+- Các phiên bản tích lũy qua các mùa; sang năm mới chỉ cần sửa cấu hình (không đụng code). Đặt `"upcoming": true` cho phiên bản đã khai báo nhưng chưa có dữ liệu — UI liệt kê `label` trong banner "sắp diễn ra" và thêm năm vào bộ lọc. Bỏ cờ khi đã công bố kết quả. Xem [Kế hoạch mùa giải](season-rollout.md).
 
 ## `medals`
 
@@ -119,4 +121,4 @@ Với bất kỳ cột tùy chọn nào mà nguồn dữ liệu của bạn khô
 ```
 
 !!! warning "Phạm vi xác thực của quản trị"
-    Bề mặt quản trị phiên bản v0.1 (`/admin` + `/api/admin/*`) **không có sẵn cơ chế xác thực session tích hợp**. Các bản triển khai công khai có mở bề mặt này bắt buộc phải đặt nó sau một reverse proxy để kiểm soát truy cập (Basic Auth / OAuth / danh sách IP cho phép). Xem [`SECURITY.md`](https://github.com/Kein95/luonvuituoi-honor-roll/blob/main/SECURITY.md). Đặt `enabled: false` để tắt hoàn toàn bề mặt ghi.
+    Bề mặt quản trị (`/admin` + `/api/admin/*`) được bảo vệ bằng **xác thực session tích hợp**: `/login` kiểm tra `ADMIN_PASSWORD`, đặt cookie phiên đã ký (`SECRET_KEY`, tối thiểu 32 byte ở production), cùng token CSRF, giới hạn tần suất đăng nhập theo IP và nhật ký kiểm toán. Ở chế độ production (`HONOR_ENV=production`, hoặc `VERCEL_ENV=production` trên Vercel), ứng dụng từ chối khởi động khi `enabled: true` mà `ADMIN_PASSWORD`/`SECRET_KEY` thiếu, là giá trị mẫu, hoặc quá yếu; ở development chỉ ghi cảnh báo. Xem [Xác thực quản trị](admin-auth.md) và [Kế hoạch mùa giải](season-rollout.md). Đặt `enabled: false` để tắt hoàn toàn bề mặt ghi.

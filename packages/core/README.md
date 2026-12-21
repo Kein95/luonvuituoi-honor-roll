@@ -8,4 +8,4 @@ Install from the monorepo root:
 pip install -e ./packages/core -e ./packages/cli
 ```
 
-See the repo-root `README.md` for the full toolkit overview and `examples/demo-honor/` for a working project with real Demo Olympiad A 2025 data.
+See the repo-root `README.md` for the full toolkit overview and `examples/demo-honor/` for a working project with synthetic Demo Olympiad A 2025 data and upcoming 2026/2027 editions.

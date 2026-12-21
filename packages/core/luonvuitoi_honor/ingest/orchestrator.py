@@ -86,6 +86,42 @@ def project_row(
     }
 
 
+def _project_rows(
+    config: HonorConfig,
+    *,
+    competition_id: str,
+    year: int,
+    rows: Iterable[SourceRow],
+) -> tuple[list[dict[str, Any]], IngestResult]:
+    """Project source rows to achievement dicts without touching SQLite."""
+    result = IngestResult()
+    records: list[dict[str, Any]] = []
+    for idx, row in enumerate(rows, start=1):
+        rec = project_row(config, competition_id=competition_id, year=year, row=row)
+        if rec is None:
+            result.rows_skipped += 1
+            result.warn(f"row #{idx} missing name/medal; skipped")
+            continue
+        records.append(rec)
+    return records, result
+
+
+def plan_ingest(
+    config: HonorConfig,
+    *,
+    competition_id: str,
+    year: int,
+    rows: Iterable[SourceRow],
+) -> IngestResult:
+    """Return the exact insert/skip counts an ingest would produce (dry-run).
+
+    Performs validation and projection only; never opens or creates the DB.
+    """
+    records, result = _project_rows(config, competition_id=competition_id, year=year, rows=rows)
+    result.rows_inserted = len(records)
+    return result
+
+
 def ingest_rows(
     config: HonorConfig,
     db_path: str | Path,
@@ -102,24 +138,49 @@ def ingest_rows(
     db_path = Path(db_path).expanduser().resolve()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     init_db(str(db_path))
-    result = IngestResult()
+    records, result = _project_rows(config, competition_id=competition_id, year=year, rows=rows)
     sql = (
         "INSERT INTO achievements "
         "(competition_id, year, candidate_no, name, grade, photo_url, school, subject_code, medal, rank, percentile) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )
-    idx = 0
     with closing(sqlite3.connect(str(db_path))) as conn, conn:
-        for row in rows:
-            idx += 1
-            rec = project_row(config, competition_id=competition_id, year=year, row=row)
-            if rec is None:
-                result.rows_skipped += 1
-                result.warn(f"row #{idx} missing name/medal; skipped")
-                continue
+        for rec in records:
             conn.execute(sql, tuple(rec.values()))
             result.rows_inserted += 1
     return result
+
+
+def count_edition(db_path: str | Path, *, competition_id: str, year: int) -> int:
+    """Return the number of achievements stored for one edition (0 if no DB/table)."""
+    db_path = Path(db_path).expanduser().resolve()
+    if not db_path.exists():
+        return 0
+    with closing(sqlite3.connect(str(db_path))) as conn:
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM achievements WHERE competition_id = ? AND year = ?",
+                (competition_id, int(year)),
+            ).fetchone()
+        except sqlite3.OperationalError:
+            return 0
+        return int(row[0] or 0) if row else 0
+
+
+def count_teams_edition(db_path: str | Path, *, competition_id: str, year: int) -> int:
+    """Return the number of teams stored for one edition (0 if no DB/table)."""
+    db_path = Path(db_path).expanduser().resolve()
+    if not db_path.exists():
+        return 0
+    with closing(sqlite3.connect(str(db_path))) as conn:
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM teams WHERE competition_id = ? AND year = ?",
+                (competition_id, int(year)),
+            ).fetchone()
+        except sqlite3.OperationalError:
+            return 0
+        return int(row[0] or 0) if row else 0
 
 
 def replace_edition(db_path: str | Path, *, competition_id: str, year: int) -> int:

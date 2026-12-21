@@ -18,7 +18,7 @@ lvt-honor init my-awards --name "My Awards" --slug my-awards --locale vi
 cd my-awards
 ```
 
-This writes `honor.config.json`, `api/index.py`, `requirements.txt`, and a `README.md`.
+This writes `honor.config.json`, `api/index.py`, `requirements.txt`, and a `README.md`. The scaffolded config includes archived 2025 editions plus upcoming 2027 editions (`"upcoming": true`), so the new season's banner appears immediately; set `"upcoming": false` once results are published.
 
 ## 3. Prepare your results
 
@@ -46,11 +46,15 @@ Your source file can be CSV, Excel, or JSON. The columns it uses are mapped thro
 
 ## 4. Import
 
+Back up `data/<slug>.db`, preview the exact counts, then replace:
+
 ```bash
-lvt-honor import results.csv --competition demo-a --year 2025 --replace
+cp data/my-awards.db data/my-awards.db.$(date +%Y%m%d-%H%M%S).bak
+lvt-honor import results.csv --competition demo-a --year 2027 --dry-run
+lvt-honor import results.csv --competition demo-a --year 2027 --replace
 ```
 
-`--replace` deletes that edition's existing rows first, so re-imports are idempotent.
+`--replace` deletes that edition's existing rows first, so re-imports are idempotent. The command prints `edition <id> <year>: before=… deleted=… inserted=… skipped=… after=…` and exits non-zero if the counts do not match. Re-running the same `--replace` import gives identical counts with no duplicates. For a full season checklist see [Season rollout](season-rollout.md).
 
 ## 5. Run
 
@@ -72,4 +76,5 @@ lvt-honor seed --count 60
 
 - [:material-cog: Configuration reference](config-reference.md): Every `honor.config.json` key explained.
 - [:material-sitemap: Architecture](architecture.md): How the layers fit together.
+- [:material-calendar-check: Season rollout](season-rollout.md): Checklist for a new season (config → editions → import → secrets → deploy → verify).
 - [:material-cloud: Deploy](deploy-vercel.md): Deploy to Vercel or Docker.

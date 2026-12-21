@@ -25,7 +25,7 @@ Summary:
 
 ## Deploying the admin surface securely
 
-The admin surface is **not production-safe by default**. If you expose the portal publicly, gate `/admin` behind a reverse proxy:
+The admin surface has built-in session authentication (see [admin-auth.md](admin-auth.md)); in production mode the boot guard refuses to start while `admin.enabled: true` and `ADMIN_PASSWORD`/`SECRET_KEY` are missing, placeholder, or shorter than 32 bytes. Reverse-proxy or platform access controls below remain optional defence in depth:
 
 ### Option 1: Reverse proxy with Basic Auth (Nginx)
 
@@ -143,7 +143,7 @@ This blocks reflected XSS attacks. Stored XSS is not a risk because the portal o
 
 ### CORS
 
-The portal does **not** expose CORS headers. Public surfaces are for human visitors, not API clients. If you need CORS, add it at the reverse proxy level.
+CORS headers are **off by default**. Set `ALLOWED_ORIGINS` (comma-separated origins, or `*`) to allow cross-origin `Origin` requests to `/api/*`; matching responses get `Access-Control-Allow-Origin` plus `Vary: Origin`. Leave it unset for same-origin human visitors.
 
 ## Input validation
 

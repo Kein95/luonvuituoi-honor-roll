@@ -5,7 +5,7 @@ repo_url: https://github.com/Kein95/luonvuituoi-honor-roll
 repo_name: Kein95/luonvuituoi-honor-roll
 edit_uri: edit/main/docs/
 docs_dir: docs
-copyright: Copyright &copy; 2026 LUONVUITUOI-HONOR ROLL, MIT License
+copyright: Copyright &copy; 2027 LUONVUITUOI-HONOR ROLL, MIT License
 
 theme:
   name: material
@@ -96,6 +96,7 @@ nav:
       - Operations: operations.md
       - Troubleshooting: troubleshooting.md
   - Deploy:
+      - Season rollout: season-rollout.md
       - Vercel: deploy-vercel.md
       - Docker: deploy-docker.md
 
@@ -158,5 +159,6 @@ plugins:
             Operations: Vận hành
             Troubleshooting: Khắc phục sự cố
             Deploy: Triển khai
+            Season rollout: Kế hoạch mùa giải
             Vercel: Vercel
             Docker: Docker

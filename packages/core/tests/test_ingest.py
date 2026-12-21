@@ -8,7 +8,10 @@ from pathlib import Path
 import pytest
 from luonvuitoi_honor.ingest import (
     IngestError,
+    count_edition,
+    count_teams_edition,
     ingest_rows,
+    plan_ingest,
     read_csv,
     read_json,
     replace_edition,
@@ -71,6 +74,29 @@ def test_replace_edition_is_idempotent(honor_config, db_path):  # type: ignore[n
 
 def test_replace_edition_missing_db_returns_zero(tmp_path: Path) -> None:
     assert replace_edition(tmp_path / "ghost.db", competition_id="x", year=2020) == 0
+
+
+def test_plan_ingest_matches_ingest_without_touching_db(honor_config, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    db = tmp_path / "nested" / "roll.db"
+    rows = [*_rows(), {"name": "", "medal": "GOLD"}]
+
+    plan = plan_ingest(honor_config, competition_id="demo-a", year=2025, rows=rows)
+    assert plan.rows_inserted == 3
+    assert plan.rows_skipped == 1
+    assert len(plan.warnings) == 1
+    assert not db.exists()
+
+    result = ingest_rows(honor_config, db, competition_id="demo-a", year=2025, rows=rows)
+    assert (result.rows_inserted, result.rows_skipped) == (3, 1)
+    assert count_edition(db, competition_id="demo-a", year=2025) == 3
+    assert count_edition(db, competition_id="demo-a", year=2027) == 0
+    assert count_teams_edition(db, competition_id="demo-a", year=2025) == 0
+
+
+def test_counts_on_missing_db_return_zero(tmp_path: Path) -> None:
+    missing = tmp_path / "ghost.db"
+    assert count_edition(missing, competition_id="demo-a", year=2027) == 0
+    assert count_teams_edition(missing, competition_id="demo-a", year=2027) == 0
 
 
 def test_ingest_teams_validates_award(honor_config, db_path):  # type: ignore[no-untyped-def]

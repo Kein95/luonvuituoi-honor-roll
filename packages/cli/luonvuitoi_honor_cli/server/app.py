@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import hmac
 import json
+import logging
 import os
 import secrets
+from collections.abc import Mapping
 from dataclasses import asdict
 from pathlib import Path
 
@@ -37,6 +39,99 @@ from .security import (
 )
 
 MAX_BODY_BYTES = 32 * 1024
+# Flask session cookies are signed with SECRET_KEY; 32 bytes matches the sibling
+# CERT toolkit's minimum signing-secret length.
+MIN_SECRET_BYTES = 32
+_LOGGER = logging.getLogger(__name__)
+_BOOT_PRODUCTION_ALIASES = frozenset({"production", "prod", "enforce"})
+_BOOT_DEVELOPMENT_ALIASES = frozenset({"development", "dev", "test", "local"})
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
+_DEBUG_ENV_VARS = ("FLASK_DEBUG", "HONOR_DEBUG", "DEBUG")
+
+
+def _boot_mode(env: Mapping[str, str] | None = None) -> str:
+    """Resolve boot mode from ``HONOR_ENV`` (fallback: Vercel env).
+
+    ``production`` / ``prod`` / ``enforce`` map to production; ``development``
+    / ``dev`` / ``test`` / ``local`` map to development. An unset ``HONOR_ENV``
+    defaults to development locally and production when ``VERCEL_ENV=production``.
+    Unknown values refuse to boot (fail closed).
+    """
+    source = os.environ if env is None else env
+    raw = str(source.get("HONOR_ENV", "")).strip().lower()
+    if not raw:
+        if str(source.get("VERCEL_ENV", "")).strip().lower() == "production":
+            return "production"
+        return "development"
+    if raw in _BOOT_PRODUCTION_ALIASES:
+        return "production"
+    if raw in _BOOT_DEVELOPMENT_ALIASES:
+        return "development"
+    raise RuntimeError(
+        f"Invalid HONOR_ENV={raw!r}. Use 'production' (alias: prod, enforce) or "
+        "'development' (alias: dev, test, local)."
+    )
+
+
+def _is_placeholder_secret(value: str) -> bool:
+    low = value.strip().lower()
+    return (
+        not low
+        or low.startswith(("change-me", "changeme", "replace-me", "your-", "placeholder"))
+        or low in {"password", "secret", "admin"}
+    )
+
+
+def _boot_security_issues(config: HonorConfig, env: Mapping[str, str] | None = None) -> list[str]:
+    """List insecure admin/boot defaults, one human-readable line each."""
+    source = os.environ if env is None else env
+    issues: list[str] = []
+    if config.admin.enabled:
+        admin_password = str(source.get("ADMIN_PASSWORD", "")).strip()
+        if not admin_password:
+            issues.append(
+                "ADMIN_PASSWORD is not set while admin.enabled=true "
+                "(admin login stays locked; set a strong password or set admin.enabled=false)"
+            )
+        elif _is_placeholder_secret(admin_password):
+            issues.append("ADMIN_PASSWORD is still a placeholder value (change-me...)")
+        secret_key = str(source.get("SECRET_KEY", "")).strip()
+        if not secret_key:
+            issues.append(
+                "SECRET_KEY is not set (a random ephemeral key is generated; "
+                f"set a random secret of at least {MIN_SECRET_BYTES} bytes)"
+            )
+        elif _is_placeholder_secret(secret_key):
+            issues.append("SECRET_KEY is still a placeholder value (change-me...)")
+        elif len(secret_key.encode("utf-8")) < MIN_SECRET_BYTES:
+            issues.append(
+                f"SECRET_KEY is too short ({len(secret_key.encode('utf-8'))} bytes; "
+                f"needs at least {MIN_SECRET_BYTES})"
+            )
+    debug_vars = [
+        name for name in _DEBUG_ENV_VARS if str(source.get(name, "")).strip().lower() in _TRUE_VALUES
+    ]
+    if debug_vars:
+        issues.append(f"debug mode is enabled via {', '.join(debug_vars)} (must be off in production)")
+    return issues
+
+
+def _assert_boot_security(config: HonorConfig, env: Mapping[str, str] | None = None) -> None:
+    """Fail fast on insecure admin defaults in production; warn in development."""
+    mode = _boot_mode(env)
+    issues = _boot_security_issues(config, env)
+    if not issues:
+        return
+    if mode == "production":
+        details = "\n".join(f"  - {issue}" for issue in issues)
+        raise RuntimeError(
+            "Refusing to boot in production mode with insecure admin defaults:\n"
+            f"{details}\n"
+            "Fix these settings (see .env.example / docs/admin-auth.md) or set "
+            "HONOR_ENV=development for local work."
+        )
+    for issue in issues:
+        _LOGGER.warning("Insecure development default (allowed only in development): %s", issue)
 
 
 def _json_body() -> dict:
@@ -56,6 +151,7 @@ def _json_body() -> dict:
 
 def build_app(config_path: Path, project_root: Path) -> Flask:
     config = load_config(config_path)
+    _assert_boot_security(config)
     db_path = project_root / "data" / f"{config.project.slug}.db"
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
