@@ -294,6 +294,26 @@ def test_production_refuses_when_no_credentials_anywhere(
     assert "SECRET_KEY is not set" in msg
 
 
+def test_development_warning_never_logs_secret_values_or_lengths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    secret = "short-secret-12345"
+    admin_password = "change-me-SUPER-SECRET-ADMIN"
+    monkeypatch.setenv("HONOR_ENV", "development")
+    monkeypatch.setenv("SECRET_KEY", secret)
+    monkeypatch.setenv("ADMIN_PASSWORD", admin_password)
+    cfg = _write_config(tmp_path)
+    caplog.set_level(logging.DEBUG, logger="luonvuitoi_honor_cli.server.app")
+
+    app = build_app(cfg, tmp_path)
+    assert app.secret_key == secret
+    logged = caplog.text
+    assert secret not in logged
+    assert admin_password not in logged
+    assert f"{len(secret.encode('utf-8'))} bytes" not in logged
+    assert "SECRET_KEY is too short" in logged
+
+
 def test_production_config_demo_credentials_login_works(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

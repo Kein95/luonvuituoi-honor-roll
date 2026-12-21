@@ -182,10 +182,8 @@ def _boot_security_issues(config: HonorConfig, env: Mapping[str, str] | None = N
             if _is_placeholder_secret(secret_key):
                 issues.append("SECRET_KEY is still a placeholder value (change-me...)")
             elif len(secret_key.encode("utf-8")) < MIN_SECRET_BYTES:
-                issues.append(
-                    f"SECRET_KEY is too short ({len(secret_key.encode('utf-8'))} bytes; "
-                    f"needs at least {MIN_SECRET_BYTES})"
-                )
+                # Never interpolate secret-derived data (even its byte length) into logs.
+                issues.append(f"SECRET_KEY is too short (needs at least {MIN_SECRET_BYTES} bytes)")
     debug_vars = [
         name for name in _DEBUG_ENV_VARS if str(source.get(name, "")).strip().lower() in _TRUE_VALUES
     ]
