@@ -178,8 +178,11 @@
     "cards_per_row": 4
   },
   "admin": {
-    "enabled": false,
-    "auth_mode": "password"
+    "enabled": true,
+    "auth_mode": "password",
+    "allow_insecure_password": true,
+    "password": "admin",
+    "secret_key": "8bf535bef0e9891bb952cf28d5f97354610a20c3f71963b5c5eb81d923f82780"
   },
   "team_awards": {
     "CHAMPION": {
