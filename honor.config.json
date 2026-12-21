@@ -107,13 +107,13 @@
       "competition_id": "demo-a",
       "year": 2027,
       "label": "Năm học 2026-2027 - Demo Olympiad A",
-      "upcoming": true
+      "upcoming": false
     },
     {
       "competition_id": "demo-b",
       "year": 2027,
       "label": "Năm học 2026-2027 - Demo Olympiad B",
-      "upcoming": true
+      "upcoming": false
     }
   ],
   "medals": {
