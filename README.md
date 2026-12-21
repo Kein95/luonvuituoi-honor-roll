@@ -108,7 +108,7 @@ lvt-honor dev                                                            # http:
 
 ## ☁️ Deploy
 
-- **Vercel**: Run `vercel deploy` against the scaffolded `api/index.py`. The binary DB is **not committed**; the root `vercel.json` `buildCommand` runs `scripts/prepare_demo_db.py` to regenerate `data/honor-demo.db` from the committed synthetic JSON before bundling. See [Deploy on Vercel](docs/deploy-vercel.md) and [Season rollout](docs/season-rollout.md).
+- **Vercel**: Run `vercel deploy` against the scaffolded `api/index.py`. The root `vercel.json` declares no `buildCommand`: the synthetic `data/honor-demo.db` is committed (regenerate it locally from the committed demo JSON with `scripts/prepare_demo_db.py` whenever that JSON changes) and ships with the function through the `data/**` `includeFiles` glob. Real rollouts keep their DB out of git and generate it locally or in CI. See [Deploy on Vercel](docs/deploy-vercel.md) and [Season rollout](docs/season-rollout.md).
 - **Docker**: Run `docker compose up -d` against the repo-root `wsgi.py`.
 
 Environment variables (set in your host / `.env`, never committed):

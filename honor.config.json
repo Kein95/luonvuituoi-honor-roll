@@ -178,7 +178,7 @@
     "cards_per_row": 4
   },
   "admin": {
-    "enabled": true,
+    "enabled": false,
     "auth_mode": "password"
   },
   "team_awards": {
