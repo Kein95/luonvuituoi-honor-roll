@@ -117,14 +117,22 @@ Set any optional column to `null` (or omit it) when your source doesn't have it.
 ## `admin`
 
 ```json
-"admin": { "enabled": true, "auth_mode": "password", "allow_insecure_password": false }
+"admin": {
+  "enabled": true,
+  "auth_mode": "password",
+  "allow_insecure_password": false,
+  "password": null,
+  "secret_key": null
+}
 ```
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `allow_insecure_password` | boolean | `false` | Demo-only escape hatch: allow a weak/placeholder `ADMIN_PASSWORD` in production while `admin.enabled: true`. |
+| `allow_insecure_password` | boolean | `false` | Demo-only escape hatch: allow a weak/placeholder admin password and config-embedded demo credentials in production while `admin.enabled: true`. |
+| `password` | string \| null | `null` | Demo-only admin password baked into committed config; used only when `allow_insecure_password: true` and `ADMIN_PASSWORD` env is unset. |
+| `secret_key` | string \| null | `null` | Demo-only session-signing secret baked into committed config; used only when `allow_insecure_password: true` and `SECRET_KEY` env is unset. |
 
-`allow_insecure_password` is a demo-only escape hatch for public synthetic-data demos (e.g. `ADMIN_PASSWORD=admin`). When `true`, the production boot guard downgrades the placeholder-password refusal into a loud warning (`ADMIN password intentionally insecure (allow_insecure_password=true) — demo only`) instead of refusing to boot. Missing `ADMIN_PASSWORD` and every `SECRET_KEY` check (missing, placeholder, too short) stay hard failures, and every other guard is unchanged. **Never enable it for real seasons or real student data** — leave it `false` (the default).
+`allow_insecure_password` is a demo-only escape hatch for public synthetic-data demos (e.g. `ADMIN_PASSWORD=admin`). When `true`, the production boot guard downgrades the placeholder-password refusal into a loud warning (`ADMIN password intentionally insecure (allow_insecure_password=true) — demo only`) instead of refusing to boot, and honors `admin.password` / `admin.secret_key` from the config. Resolution precedence is **environment first, committed config second**: `ADMIN_PASSWORD` env beats `admin.password`, and `SECRET_KEY` env beats `admin.secret_key`. Config-embedded values are ignored unless `allow_insecure_password: true` (no silent fallback); when they are used, boot logs a loud warning: `ADMIN credentials come from committed demo config — anyone can read them; demo only`. Production still hard-refuses to boot when neither source provides a password or secret, and every env `SECRET_KEY` check (missing, placeholder, too short) is unchanged. **Never enable this or commit `password`/`secret_key` for real seasons or real student data** — leave `allow_insecure_password` `false` (the default) and provide real credentials via environment variables only.
 
 !!! warning "Admin auth scope"
     The admin surface (`/admin` + `/api/admin/*`) is protected by **built-in session authentication**: `/login` verifies `ADMIN_PASSWORD`, sets a signed session cookie (`SECRET_KEY`, at least 32 bytes in production), and enforces CSRF tokens, per-IP login rate limiting, and an audit log. In production mode (`HONOR_ENV=production`, or `VERCEL_ENV=production` on Vercel) the app refuses to boot while `enabled: true` and `ADMIN_PASSWORD`/`SECRET_KEY` are missing, placeholder, or weak; in development it logs warnings. See [Admin auth](admin-auth.md) and [Season rollout](season-rollout.md). Set `enabled: false` to disable the write surface entirely.

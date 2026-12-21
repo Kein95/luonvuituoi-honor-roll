@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 
 import pytest
+from luonvuitoi_honor.storage import init_db
 from luonvuitoi_honor_cli.server import build_app
 
 _ISOLATED_ENV = (
@@ -20,6 +21,9 @@ _ISOLATED_ENV = (
 )
 _SAFE_SECRET = "s" * 40
 _SAFE_PASSWORD = "strong-admin-password"
+_DEMO_CONFIG_CREDENTIALS_WARNING = (
+    "ADMIN credentials come from committed demo config — anyone can read them; demo only"
+)
 
 
 @pytest.fixture(autouse=True)
@@ -28,10 +32,20 @@ def _isolate_env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
-def _config_dict(*, admin_enabled: bool = True, allow_insecure_password: bool = False) -> dict:
+def _config_dict(
+    *,
+    admin_enabled: bool = True,
+    allow_insecure_password: bool = False,
+    password: str | None = None,
+    secret_key: str | None = None,
+) -> dict:
     admin: dict = {"enabled": admin_enabled, "auth_mode": "password"}
     if allow_insecure_password:
         admin["allow_insecure_password"] = True
+    if password is not None:
+        admin["password"] = password
+    if secret_key is not None:
+        admin["secret_key"] = secret_key
     return {
         "project": {
             "name": "Boot Guard Roll",
@@ -55,12 +69,22 @@ def _config_dict(*, admin_enabled: bool = True, allow_insecure_password: bool = 
 
 
 def _write_config(
-    tmp_path: Path, *, admin_enabled: bool = True, allow_insecure_password: bool = False
+    tmp_path: Path,
+    *,
+    admin_enabled: bool = True,
+    allow_insecure_password: bool = False,
+    password: str | None = None,
+    secret_key: str | None = None,
 ) -> Path:
     cfg = tmp_path / "honor.config.json"
     cfg.write_text(
         json.dumps(
-            _config_dict(admin_enabled=admin_enabled, allow_insecure_password=allow_insecure_password)
+            _config_dict(
+                admin_enabled=admin_enabled,
+                allow_insecure_password=allow_insecure_password,
+                password=password,
+                secret_key=secret_key,
+            )
         ),
         encoding="utf-8",
     )
@@ -213,3 +237,80 @@ def test_production_refuses_weak_admin_password_without_opt_in(
     with pytest.raises(RuntimeError, match="placeholder") as exc:
         build_app(cfg, tmp_path)
     assert "ADMIN_PASSWORD" in str(exc.value)
+
+
+def test_production_config_demo_credentials_boot_with_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    cfg = _write_config(tmp_path, allow_insecure_password=True, password="admin", secret_key="demo-secret")
+    with caplog.at_level(logging.WARNING, logger="luonvuitoi_honor_cli.server.app"):
+        app = build_app(cfg, tmp_path)
+    assert _DEMO_CONFIG_CREDENTIALS_WARNING in caplog.text
+    assert app.test_client().get("/health").status_code == 200
+
+
+def test_production_env_overrides_config_demo_credentials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    monkeypatch.setenv("ADMIN_PASSWORD", _SAFE_PASSWORD)
+    monkeypatch.setenv("SECRET_KEY", _SAFE_SECRET)
+    cfg = _write_config(tmp_path, allow_insecure_password=True, password="admin", secret_key="demo-secret")
+    with caplog.at_level(logging.WARNING, logger="luonvuitoi_honor_cli.server.app"):
+        app = build_app(cfg, tmp_path)
+    assert _DEMO_CONFIG_CREDENTIALS_WARNING not in caplog.text
+    assert app.secret_key == _SAFE_SECRET
+    client = app.test_client()
+    client.get("/login")
+    with client.session_transaction() as sess:
+        token = sess.get("csrf_token")
+    assert client.post("/login", data={"password": "admin", "csrf_token": token}).status_code == 401
+    ok = client.post("/login", data={"password": _SAFE_PASSWORD, "csrf_token": token})
+    assert ok.status_code in (302, 303)
+
+
+def test_production_refuses_config_credentials_without_demo_flag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    cfg = _write_config(tmp_path, password="admin", secret_key="demo-secret")
+    with pytest.raises(RuntimeError) as exc:
+        build_app(cfg, tmp_path)
+    msg = str(exc.value)
+    assert "ADMIN_PASSWORD is not set" in msg
+    assert "SECRET_KEY is not set" in msg
+
+
+def test_production_refuses_when_no_credentials_anywhere(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    cfg = _write_config(tmp_path, allow_insecure_password=True)
+    with pytest.raises(RuntimeError) as exc:
+        build_app(cfg, tmp_path)
+    msg = str(exc.value)
+    assert "ADMIN_PASSWORD is not set" in msg
+    assert "SECRET_KEY is not set" in msg
+
+
+def test_production_config_demo_credentials_login_works(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    cfg = _write_config(tmp_path, allow_insecure_password=True, password="admin", secret_key="demo-secret")
+    app = build_app(cfg, tmp_path)
+    assert app.secret_key == "demo-secret"
+    init_db(str(tmp_path / "data" / "boot-guard-roll.db"))
+    client = app.test_client()
+    client.get("/login")
+    with client.session_transaction() as sess:
+        token = sess.get("csrf_token")
+    bad = client.post("/login", data={"password": "wrong", "csrf_token": token})
+    assert bad.status_code == 401
+    ok = client.post("/login", data={"password": "admin", "csrf_token": token})
+    assert ok.status_code in (302, 303)
+    assert "/admin" in ok.headers.get("Location", "")
+    with client.session_transaction() as sess:
+        assert sess.get("admin") is True
+    assert client.get("/admin").status_code == 200

@@ -216,8 +216,22 @@ class AdminConfig(_Strict):
     allow_insecure_password: bool = Field(
         default=False,
         description=(
-            "Demo-only escape hatch: allow a weak/placeholder ADMIN_PASSWORD in production. "
-            "Missing ADMIN_PASSWORD and SECRET_KEY checks stay hard failures."
+            "Demo-only escape hatch: allow a weak/placeholder admin password in production. "
+            "Missing admin password and SECRET_KEY checks stay hard failures. Never for real seasons."
+        ),
+    )
+    password: str | None = Field(
+        default=None,
+        description=(
+            "Demo-only: admin password embedded in committed config; honored only when "
+            "allow_insecure_password=true and ADMIN_PASSWORD env is unset. Never for real seasons."
+        ),
+    )
+    secret_key: str | None = Field(
+        default=None,
+        description=(
+            "Demo-only: session-signing secret embedded in committed config; honored only when "
+            "allow_insecure_password=true and SECRET_KEY env is unset. Never for real seasons."
         ),
     )
 

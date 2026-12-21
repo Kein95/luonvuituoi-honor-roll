@@ -17,9 +17,35 @@
         },
         "allow_insecure_password": {
           "default": false,
-          "description": "Demo-only escape hatch: allow a weak/placeholder ADMIN_PASSWORD in production. Missing ADMIN_PASSWORD and SECRET_KEY checks stay hard failures.",
+          "description": "Demo-only escape hatch: allow a weak/placeholder admin password in production. Missing admin password and SECRET_KEY checks stay hard failures. Never for real seasons.",
           "title": "Allow Insecure Password",
           "type": "boolean"
+        },
+        "password": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Demo-only: admin password embedded in committed config; honored only when allow_insecure_password=true and ADMIN_PASSWORD env is unset. Never for real seasons.",
+          "title": "Password"
+        },
+        "secret_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Demo-only: session-signing secret embedded in committed config; honored only when allow_insecure_password=true and SECRET_KEY env is unset. Never for real seasons.",
+          "title": "Secret Key"
         }
       },
       "title": "AdminConfig",

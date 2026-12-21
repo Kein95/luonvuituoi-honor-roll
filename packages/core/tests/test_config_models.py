@@ -34,7 +34,30 @@ def test_minimal_config_loads_with_defaults() -> None:
     assert cfg.display.layout == "both"
     assert cfg.display.cards_per_row == 4
     assert cfg.admin.enabled is True
+    assert cfg.admin.allow_insecure_password is False
+    assert cfg.admin.password is None
+    assert cfg.admin.secret_key is None
     assert cfg.data_mapping.medal_col == "medal"  # default
+
+
+def test_admin_demo_credentials_roundtrip() -> None:
+    raw = _valid_raw()
+    raw["admin"] = {
+        "allow_insecure_password": True,
+        "password": "admin",
+        "secret_key": "demo-secret",
+    }
+    cfg = HonorConfig.model_validate(raw)
+    assert cfg.admin.allow_insecure_password is True
+    assert cfg.admin.password == "admin"
+    assert cfg.admin.secret_key == "demo-secret"
+
+
+def test_admin_rejects_unknown_field() -> None:
+    raw = _valid_raw()
+    raw["admin"] = {"enabled": True, "typo_password": "admin"}
+    with pytest.raises(ValidationError):
+        HonorConfig.model_validate(raw)
 
 
 def test_slug_must_be_kebab_case() -> None:

@@ -50,6 +50,9 @@ _DEBUG_ENV_VARS = ("FLASK_DEBUG", "HONOR_DEBUG", "DEBUG")
 _DEMO_INSECURE_ADMIN_WARNING = (
     "ADMIN password intentionally insecure (allow_insecure_password=true) — demo only"
 )
+_DEMO_CONFIG_CREDENTIALS_WARNING = (
+    "ADMIN credentials come from committed demo config — anyone can read them; demo only"
+)
 
 
 def _boot_mode(env: Mapping[str, str] | None = None) -> str:
@@ -85,32 +88,68 @@ def _is_placeholder_secret(value: str) -> bool:
     )
 
 
+def _resolve_demo_credential(
+    config: HonorConfig,
+    env: Mapping[str, str] | None,
+    *,
+    env_name: str,
+    config_value: str | None,
+) -> tuple[str, str | None]:
+    """Return ``(value, source)``; env wins, then config when the demo flag is on."""
+    source = os.environ if env is None else env
+    env_value = str(source.get(env_name, "")).strip()
+    if env_value:
+        return env_value, "env"
+    if config.admin.allow_insecure_password and config_value is not None:
+        demo_value = config_value.strip()
+        if demo_value:
+            return demo_value, "config"
+    return "", None
+
+
+def _resolve_admin_password(
+    config: HonorConfig, env: Mapping[str, str] | None = None
+) -> tuple[str, str | None]:
+    return _resolve_demo_credential(
+        config, env, env_name="ADMIN_PASSWORD", config_value=config.admin.password
+    )
+
+
+def _resolve_secret_key(config: HonorConfig, env: Mapping[str, str] | None = None) -> tuple[str, str | None]:
+    return _resolve_demo_credential(config, env, env_name="SECRET_KEY", config_value=config.admin.secret_key)
+
+
 def _boot_security_issues(config: HonorConfig, env: Mapping[str, str] | None = None) -> list[str]:
     """List insecure admin/boot defaults, one human-readable line each."""
     source = os.environ if env is None else env
     issues: list[str] = []
     if config.admin.enabled:
-        admin_password = str(source.get("ADMIN_PASSWORD", "")).strip()
+        admin_password, admin_password_source = _resolve_admin_password(config, source)
         if not admin_password:
             issues.append(
                 "ADMIN_PASSWORD is not set while admin.enabled=true "
                 "(admin login stays locked; set a strong password or set admin.enabled=false)"
             )
-        elif _is_placeholder_secret(admin_password) and not config.admin.allow_insecure_password:
+        elif (
+            admin_password_source == "env"
+            and _is_placeholder_secret(admin_password)
+            and not config.admin.allow_insecure_password
+        ):
             issues.append("ADMIN_PASSWORD is still a placeholder value (change-me...)")
-        secret_key = str(source.get("SECRET_KEY", "")).strip()
+        secret_key, secret_key_source = _resolve_secret_key(config, source)
         if not secret_key:
             issues.append(
                 "SECRET_KEY is not set (a random ephemeral key is generated; "
                 f"set a random secret of at least {MIN_SECRET_BYTES} bytes)"
             )
-        elif _is_placeholder_secret(secret_key):
-            issues.append("SECRET_KEY is still a placeholder value (change-me...)")
-        elif len(secret_key.encode("utf-8")) < MIN_SECRET_BYTES:
-            issues.append(
-                f"SECRET_KEY is too short ({len(secret_key.encode('utf-8'))} bytes; "
-                f"needs at least {MIN_SECRET_BYTES})"
-            )
+        elif secret_key_source == "env":
+            if _is_placeholder_secret(secret_key):
+                issues.append("SECRET_KEY is still a placeholder value (change-me...)")
+            elif len(secret_key.encode("utf-8")) < MIN_SECRET_BYTES:
+                issues.append(
+                    f"SECRET_KEY is too short ({len(secret_key.encode('utf-8'))} bytes; "
+                    f"needs at least {MIN_SECRET_BYTES})"
+                )
     debug_vars = [
         name for name in _DEBUG_ENV_VARS if str(source.get(name, "")).strip().lower() in _TRUE_VALUES
     ]
@@ -124,10 +163,14 @@ def _boot_security_warnings(config: HonorConfig, env: Mapping[str, str] | None =
     if not (config.admin.enabled and config.admin.allow_insecure_password):
         return []
     source = os.environ if env is None else env
-    admin_password = str(source.get("ADMIN_PASSWORD", "")).strip()
-    if admin_password and _is_placeholder_secret(admin_password):
-        return [_DEMO_INSECURE_ADMIN_WARNING]
-    return []
+    warnings: list[str] = []
+    admin_password, admin_password_source = _resolve_admin_password(config, source)
+    _, secret_key_source = _resolve_secret_key(config, source)
+    if admin_password_source == "env" and admin_password and _is_placeholder_secret(admin_password):
+        warnings.append(_DEMO_INSECURE_ADMIN_WARNING)
+    if "config" in (admin_password_source, secret_key_source):
+        warnings.append(_DEMO_CONFIG_CREDENTIALS_WARNING)
+    return warnings
 
 
 def _assert_boot_security(config: HonorConfig, env: Mapping[str, str] | None = None) -> None:
@@ -176,10 +219,11 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
     app.config["HONOR_DB_PATH"] = str(db_path)  # exposed for tooling/tests (e.g. audit reads)
     # Signed-cookie sessions for admin auth. SECRET_KEY persists logins across
     # restarts; an ephemeral key is fine for dev but logs everyone out on reboot.
-    app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+    # Config-embedded demo credentials are honored only with allow_insecure_password.
+    secret_key, _ = _resolve_secret_key(config)
+    app.secret_key = secret_key or secrets.token_hex(32)
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
-    # Admin password is read from the environment only, never from the committed config.
-    admin_password = os.environ.get("ADMIN_PASSWORD", "")
+    admin_password, _ = _resolve_admin_password(config)
 
     # Brute-force guard for the login form. Per-IP, per-process (see security.py).
     login_limiter = LoginRateLimiter(
