@@ -72,7 +72,7 @@
     <td>{{ a.grade }}</td>
     <td>{{ a.competition_name }} {{ a.year }}</td>
     {% set md = medals.get(a.medal) %}
-    <td><span class="medal-badge">{% if md %}<span class="dot" style="--mc:{{ md.color }}"></span>{{ locale_code == 'vi' and md.label_vi or md.label_en }}{% else %}{{ a.medal }}{% endif %}</span></td>
+    <td><span class="medal-badge">{% if md %}<span class="dot"></span>{{ locale_code == 'vi' and md.label_vi or md.label_en }}{% else %}{{ a.medal }}{% endif %}</span></td>
     <td>{{ a.rank }}</td>
     <td>{{ a.school }}</td>
     <td><button class="del-btn" type="button" data-id="{{ a.id }}" aria-label="{{ locale.admin.delete }} #{{ a.id }}">{{ locale.admin.delete }}</button></td>

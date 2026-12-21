@@ -152,7 +152,7 @@ html[data-theme="clay"] .pod-card > *:not(.pod-watermark):not(.pod-chip){positio
 /* Rest of the hall: existing tier-band cards, subordinate to the podium. */
 .hof-grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .hof-grid-rest{margin-top:var(--s-7)}
-.hof-card{display:block;text-decoration:none;position:relative;overflow:visible;text-align:center;background:var(--c-hall-bg,var(--c-surface));border:3px solid var(--c-border);border-top:12px solid var(--tier-band,var(--mc,var(--brand-primary)));border-radius:var(--radius-md);box-shadow:var(--shadow-3);padding:var(--s-5) var(--s-4);cursor:pointer;transition:transform 80ms ease,box-shadow 80ms ease}
+.hof-card{display:block;text-decoration:none;position:relative;overflow:visible;text-align:center;background:var(--c-hall-bg,var(--c-surface));border:3px solid var(--c-border);border-top:12px solid var(--tier-band,var(--brand-primary));border-radius:var(--radius-md);box-shadow:var(--shadow-3);padding:var(--s-5) var(--s-4);cursor:pointer;transition:transform 80ms ease,box-shadow 80ms ease}
 .hof-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-hover)}
 .hof-card:active{transform:translate(1px,1px);box-shadow:var(--shadow-1)}
 .hof-card:focus-visible{outline:3px solid var(--c-focus);outline-offset:3px}
@@ -201,7 +201,7 @@ html[data-theme="clay"] .pod-card > *:not(.pod-watermark):not(.pod-chip){positio
   <div class="nm">{{ s.name }}</div>
   {% if s.grade %}<div class="sub">{{ locale.roll.grade_label }} {{ s.grade }}</div>{% endif %}
   {% if s.school %}<div class="sub">{{ s.school }}</div>{% endif %}
-  <span class="badge"><span class="dot" style="--mc:{{ s.medal_color }}"></span>{{ s.medal_label }}</span>
+  <span class="badge"><span class="dot"></span>{{ s.medal_label }}</span>
   <span class="cnt">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path class="medal-ribbon" d="M8.5 15.5 7 22l5-2.5L17 22l-1.5-6.5z"/>
@@ -247,7 +247,7 @@ html[data-theme="clay"] .pod-card > *:not(.pod-watermark):not(.pod-chip){positio
 {% set rest = stars[3:] %}
 <div class="podium podium-{{ podium|length }}">
   {% for s in podium %}
-  <a class="pod-card" data-rank="{{ loop.index }}" data-tier="{{ s.tier }}" style="--mc:{{ s.medal_color }}" href="/search?q={{ s.name | urlencode }}">
+  <a class="pod-card" data-rank="{{ loop.index }}" data-tier="{{ s.tier }}" href="/search?q={{ s.name | urlencode }}">
     {% if loop.index == 1 %}
     <svg class="pod-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
       <path d="M3 7.5l4.2 3.2L12 4l4.8 6.7L21 7.5l-1.8 9.5H4.8L3 7.5z"/>
@@ -270,7 +270,7 @@ html[data-theme="clay"] .pod-card > *:not(.pod-watermark):not(.pod-chip){positio
 {% if rest %}
 <div class="hof-grid hof-grid-rest">
   {% for s in rest %}
-  <a class="hof-card" style="--mc:{{ s.medal_color }}" data-tier="{{ s.tier }}" href="/search?q={{ s.name | urlencode }}">
+  <a class="hof-card" data-tier="{{ s.tier }}" href="/search?q={{ s.name | urlencode }}">
     {{ star_body(s) }}
   </a>
   {% endfor %}

@@ -5,6 +5,7 @@ All notable changes to LUONVUITUOI-HONOR ROLL. Format follows [Keep a Changelog]
 ## [Unreleased]
 
 - **CI supply-chain hardening**: least-privilege workflow permissions, SHA-pinned actions, gitleaks secret scan, dependency-review, and a push/PR + weekly `pip-audit` gate.
+- **Security hardening**: CSP nonce headers with every inline `<script>`/`<style>` nonce'd (no `unsafe-inline`), cookie hardening (`Secure`/`HttpOnly`/`SameSite=Lax`), `TRUSTED_HOSTS` enforcement, 2 MB request body cap, generic 500 handlers, fixed-window login rate limiting (10/min/IP, bounded state), and Flask 3.1.3 / Werkzeug 3.1.9 dependency bumps.
 
 ## [0.2.0] - 2026-12-21
 

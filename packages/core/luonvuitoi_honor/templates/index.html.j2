@@ -24,7 +24,7 @@
 .cards{display:grid;gap:20px;grid-template-columns:repeat({{ cards_per_row }},minmax(0,1fr))}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--c-award-bg,var(--c-surface));border-width:3px;border-top:12px solid var(--tier-band,var(--mc,var(--brand-primary)));padding:var(--s-5) var(--s-4);text-align:center;cursor:pointer;transition:transform 80ms ease,box-shadow 80ms ease}
+.card{background:var(--c-award-bg,var(--c-surface));border-width:3px;border-top:12px solid var(--tier-band,var(--brand-primary));padding:var(--s-5) var(--s-4);text-align:center;cursor:pointer;transition:transform 80ms ease,box-shadow 80ms ease}
 .card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-hover)}
 .card:active{transform:translate(1px,1px);box-shadow:var(--shadow-1)}
 .card:focus-visible{outline:3px solid var(--c-focus);outline-offset:3px}
@@ -69,7 +69,7 @@
 </div>
 <div class="medal-leg">
   {% for code, md in medals.items() %}
-  <span class="medal-chip" data-tier="{{ medal_tiers.get(code, 'other') }}"><span class="dot" style="--mc:{{ md.color }}"></span>{{ locale_code == 'vi' and md.label_vi or md.label_en }} · {{ stats.medals.get(code, 0) }}</span>
+  <span class="medal-chip" data-tier="{{ medal_tiers.get(code, 'other') }}"><span class="dot"></span>{{ locale_code == 'vi' and md.label_vi or md.label_en }} · {{ stats.medals.get(code, 0) }}</span>
   {% endfor %}
 </div>
 <div class="filters">
@@ -113,7 +113,7 @@
 <div class="cards">
   {% for a in achievements %}
   <div class="card" role="button" tabindex="0" aria-label="{{ a.name }}" aria-haspopup="dialog"
-       style="--mc:{{ a.medal_color }}" data-tier="{{ a.tier }}"
+       data-tier="{{ a.tier }}"
        data-name="{{ a.name }}" data-grade="{{ a.grade }}" data-school="{{ a.school }}" data-photo="{{ a.photo_url }}" data-icon="{{ a.medal_icon }}" data-medallabel="{{ a.medal_label }}" data-color="{{ a.medal_color }}" data-subject="{{ a.subject_name }}" data-comp="{{ a.competition_name }}" data-year="{{ a.year }}" data-rank="{{ a.rank }}">
     {% if a.photo_url %}<img class="avatar" src="{{ a.photo_url }}" alt="{{ a.name }}" width="76" height="76" loading="lazy">{% else %}
     <svg class="medal-ico medal-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -123,7 +123,7 @@
       <circle class="medal-ring" cx="32" cy="40" r="11"/>
     </svg>
     {% endif %}
-    <span class="medal-badge"><span class="dot" style="--mc:{{ a.medal_color }}"></span>{{ a.medal_label }}</span>
+    <span class="medal-badge"><span class="dot"></span>{{ a.medal_label }}</span>
     <div class="nm">{{ a.name }}</div>
     {% if a.grade %}<div class="sub">{{ locale.roll.grade_label }} {{ a.grade }}</div>{% endif %}
     <div class="sub">{{ a.subject_name }}{% if a.school %} · {{ a.school }}{% endif %}</div>
@@ -154,7 +154,7 @@
       <td>{{ a.name }}</td>
       <td>{{ a.grade }}</td>
       <td>{{ a.subject_name }}</td>
-      <td><span class="medal-badge" data-tier="{{ a.tier }}"><span class="dot" style="--mc:{{ a.medal_color }}"></span>{{ a.medal_label }}</span></td>
+      <td><span class="medal-badge" data-tier="{{ a.tier }}"><span class="dot"></span>{{ a.medal_label }}</span></td>
       <td>{{ a.rank }}</td>
       <td>{{ a.school }}</td>
       <td class="comp">{{ a.competition_name }} {{ a.year }}</td>
@@ -360,7 +360,6 @@
     currentCard = card;
     lastFocus = document.activeElement;
     photo.textContent = '';
-    photo.style.setProperty('--mc', d.color || '#FFD53A');
     photo.setAttribute('data-tier', d.tier || '');
     if (d.photo) {
       var img = document.createElement('img');
@@ -380,7 +379,6 @@
       var li = document.createElement('li');
       var b = document.createElement('span');
       b.className = 'd-badge';
-      b.style.setProperty('--mc', a.color || '#888888');
       b.setAttribute('data-tier', a.tier || '');
       var dot = document.createElement('span');
       dot.className = 'dot';

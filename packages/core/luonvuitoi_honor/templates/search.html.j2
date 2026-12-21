@@ -49,7 +49,7 @@
   <p class="count" aria-live="polite">{{ locale.search.results_for }} <b>{{ name_query }}</b> · {{ results|length }}</p>
   {% for r in results %}
   <div class="res-card" data-tier="{{ r.tier }}">
-    <div class="ic" aria-hidden="true" style="--mc:{{ r.medal_color }}">
+    <div class="ic" aria-hidden="true">
       {% if r.photo_url %}<img class="avatar-sm" src="{{ r.photo_url }}" alt="" width="56" height="56" loading="lazy">{% else %}
       <svg class="medal-svg" viewBox="0 0 64 64" focusable="false">
         <path class="medal-ribbon" d="M20 2h9l7 22-7 3z"/>
@@ -64,7 +64,7 @@
       {% if r.grade %}<div class="mt">{{ locale.roll.grade_label }} {{ r.grade }}</div>{% endif %}
       <div class="mt">{{ r.subject_name }} · {{ r.competition_name }} {{ r.year }}{% if r.school %} · {{ r.school }}{% endif %}{% if r.rank %} · #{{ r.rank }}{% endif %}</div>
     </div>
-    <span class="badge"><span class="dot" style="--mc:{{ r.medal_color }}"></span>{{ r.medal_label }}</span>
+    <span class="badge"><span class="dot"></span>{{ r.medal_label }}</span>
   </div>
   {% endfor %}
   {% else %}

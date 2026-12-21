@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 from luonvuitoi_honor_cli.server.security import (
+    FixedWindowRateLimiter,
     LoginRateLimiter,
     csrf_valid,
     ensure_csrf_token,
@@ -69,6 +70,37 @@ def test_rate_limiter_rejects_bad_config():
         LoginRateLimiter(max_attempts=0)
     with pytest.raises(ValueError):
         LoginRateLimiter(lockout_seconds=0)
+
+
+def test_fixed_window_limiter_blocks_over_limit_and_resets_after_window():
+    clock = _Clock()
+    rl = FixedWindowRateLimiter(limit=3, window_seconds=60, clock=clock)
+    assert [rl.check("ip") for _ in range(3)] == [0, 0, 0]
+    wait = rl.check("ip")
+    assert 50 <= wait <= 60
+    assert rl.check("other") == 0  # per-IP isolation
+    clock.t += 61
+    assert rl.check("ip") == 0  # next fixed window
+
+
+def test_fixed_window_limiter_bounds_state_for_rotating_keys():
+    clock = _Clock()
+    rl = FixedWindowRateLimiter(limit=1, window_seconds=60, max_keys=2, clock=clock)
+    assert rl.check("a") == 0
+    assert rl.check("b") == 0
+    assert rl.check("c") == 0
+    assert len(rl._state) <= 2
+    assert rl.check("a") == 0  # evicted key starts a fresh window
+    assert len(rl._state) <= 2
+
+
+def test_fixed_window_limiter_rejects_bad_config():
+    with pytest.raises(ValueError):
+        FixedWindowRateLimiter(limit=0)
+    with pytest.raises(ValueError):
+        FixedWindowRateLimiter(window_seconds=0)
+    with pytest.raises(ValueError):
+        FixedWindowRateLimiter(max_keys=0)
 
 
 # --- CSRF -----------------------------------------------------------------

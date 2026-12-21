@@ -18,7 +18,7 @@
   <meta property="og:url" content="{{ public_base_url }}">{% endif %}
   <meta property="og:title" content="{{ page_title }} · {{ project_name }}">
   {% if logo_url %}<link rel="icon" href="{{ logo_url }}">{% endif %}
-  <style>
+  <style nonce="{{ csp_nonce }}">
     :root {
       color-scheme: light;
 
@@ -163,12 +163,12 @@
 
     /* — Medal artwork (inline SVG) — */
     .medal-svg { display: block; width: 100%; height: 100%; }
-    .medal-disc { fill: var(--tier, var(--mc, var(--c-accent-3))); stroke: var(--c-ink); stroke-width: 2.5; }
-    .medal-ribbon { fill: var(--tier, var(--mc, var(--c-accent-3))); stroke: var(--c-ink); stroke-width: 2; stroke-linejoin: round; }
+    .medal-disc { fill: var(--tier, var(--c-accent-3)); stroke: var(--c-ink); stroke-width: 2.5; }
+    .medal-ribbon { fill: var(--tier, var(--c-accent-3)); stroke: var(--c-ink); stroke-width: 2; stroke-linejoin: round; }
     .medal-ring { fill: none; stroke: var(--c-ink); stroke-width: 2; }
     .dot {
       display: inline-block; width: 10px; height: 10px; border-radius: 50%;
-      background: var(--tier, var(--mc, var(--c-accent-3))); border: 2px solid var(--c-border); flex: 0 0 auto;
+      background: var(--tier, var(--c-accent-3)); border: 2px solid var(--c-border); flex: 0 0 auto;
     }
 
     /* — Skip link — */
@@ -791,7 +791,7 @@
     html[data-theme="clay"] .hof-card::before,
     html[data-theme="clay"] .tm-card::before {
       content: ""; position: absolute; top: 0; left: 0; right: 0; height: 10px;
-      background: var(--tier-band, var(--mc, var(--ac, var(--brand-primary))));
+      background: var(--tier-band, var(--brand-primary));
       border-radius: var(--clay-radius-card) var(--clay-radius-card) 0 0;
     }
     html[data-theme="clay"] .card:hover,

@@ -15,7 +15,9 @@ import os
 import secrets
 from collections.abc import Mapping
 from dataclasses import asdict
+from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 from flask import Flask, Response, g, jsonify, make_response, redirect, request, session
 from luonvuitoi_honor import api as honor_api
@@ -32,6 +34,7 @@ from luonvuitoi_honor.ui import (
 )
 
 from .security import (
+    FixedWindowRateLimiter,
     LoginRateLimiter,
     csrf_valid,
     ensure_csrf_token,
@@ -39,6 +42,14 @@ from .security import (
 )
 
 MAX_BODY_BYTES = 32 * 1024
+# App-wide Werkzeug request cap; JSON endpoints still enforce the tighter
+# MAX_BODY_BYTES check in ``_json_body``.
+MAX_CONTENT_LENGTH = 2 * 1024 * 1024
+SESSION_LIFETIME = timedelta(hours=8)
+LOGIN_POST_RATE_LIMIT = 10
+LOGIN_POST_RATE_WINDOW_SECONDS = 60
+LOGIN_POST_RATE_MAX_KEYS = 1024
+_PRODUCTION_TRUSTED_HOSTS = ("honor-roll.luonvuituoi.work",)
 # Flask session cookies are signed with SECRET_KEY; 32 bytes matches the sibling
 # CERT toolkit's minimum signing-secret length.
 MIN_SECRET_BYTES = 32
@@ -77,6 +88,31 @@ def _boot_mode(env: Mapping[str, str] | None = None) -> str:
         f"Invalid HONOR_ENV={raw!r}. Use 'production' (alias: prod, enforce) or "
         "'development' (alias: dev, test, local)."
     )
+
+
+def _trusted_hosts(env: Mapping[str, str] | None = None, mode: str | None = None) -> list[str]:
+    """Hosts accepted for the ``Host`` header.
+
+    ``TRUSTED_HOSTS`` (comma-separated) wins when set. Otherwise local dev
+    trusts localhost/127.0.0.1; production also trusts the deployed demo domain
+    and any PUBLIC_BASE_URL / Vercel URL host.
+    """
+    source = os.environ if env is None else env
+    raw = str(source.get("TRUSTED_HOSTS", "")).strip()
+    if raw:
+        return [host.strip().lower() for host in raw.split(",") if host.strip()]
+    hosts = ["localhost", "127.0.0.1"]
+    if (mode or _boot_mode(source)) == "production":
+        hosts.extend(h for h in _PRODUCTION_TRUSTED_HOSTS if h not in hosts)
+        for var in ("PUBLIC_BASE_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL"):
+            value = str(source.get(var, "")).strip()
+            if not value:
+                continue
+            parsed = urlparse(value if "://" in value else f"https://{value}")
+            host = (parsed.hostname or "").lower()
+            if host and host not in hosts:
+                hosts.append(host)
+    return hosts
 
 
 def _is_placeholder_secret(value: str) -> bool:
@@ -215,20 +251,32 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
     app = Flask(__name__, static_folder=None)
-    app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
-    app.config["HONOR_DB_PATH"] = str(db_path)  # exposed for tooling/tests (e.g. audit reads)
+    mode = _boot_mode()
+    app.config.update(
+        MAX_CONTENT_LENGTH=MAX_CONTENT_LENGTH,
+        HONOR_DB_PATH=str(db_path),  # exposed for tooling/tests (e.g. audit reads)
+        SESSION_COOKIE_SECURE=(mode == "production"),
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_HTTPONLY=True,
+        PERMANENT_SESSION_LIFETIME=SESSION_LIFETIME,
+        TRUSTED_HOSTS=_trusted_hosts(mode=mode),
+    )
     # Signed-cookie sessions for admin auth. SECRET_KEY persists logins across
     # restarts; an ephemeral key is fine for dev but logs everyone out on reboot.
     # Config-embedded demo credentials are honored only with allow_insecure_password.
     secret_key, _ = _resolve_secret_key(config)
     app.secret_key = secret_key or secrets.token_hex(32)
-    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
     admin_password, _ = _resolve_admin_password(config)
 
     # Brute-force guard for the login form. Per-IP, per-process (see security.py).
     login_limiter = LoginRateLimiter(
         max_attempts=_int_env("ADMIN_LOGIN_MAX_ATTEMPTS", 5),
         lockout_seconds=_int_env("ADMIN_LOGIN_LOCKOUT_SECONDS", 60),
+    )
+    login_post_limiter = FixedWindowRateLimiter(
+        limit=LOGIN_POST_RATE_LIMIT,
+        window_seconds=LOGIN_POST_RATE_WINDOW_SECONDS,
+        max_keys=LOGIN_POST_RATE_MAX_KEYS,
     )
 
     # Deploy hardening knobs (read from env so docker-compose / Vercel can set them).
@@ -256,6 +304,23 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
     @app.errorhandler(honor_api.ApiError)
     def _api_err(e):
         return jsonify({"error": str(e)}), 400
+
+    @app.errorhandler(500)
+    def _internal_error(e):
+        # Generic error surface: never echo exception messages or tracebacks.
+        # Server-side logging keeps the original cause available to operators.
+        original = getattr(e, "original_exception", None)
+        _LOGGER.error("Unhandled server error on %s %s", request.method, request.path, exc_info=original or e)
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "internal server error"}), 500
+        return Response(
+            '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            "<title>Internal Server Error</title></head><body>"
+            "<h1>Internal Server Error</h1><p>An unexpected error occurred.</p>"
+            "</body></html>",
+            status=500,
+            mimetype="text/html",
+        )
 
     @app.get("/health")
     def _health():
@@ -338,6 +403,25 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
                 ),
                 503,
             )
+        # Fixed-window cap counts every POST from this IP, including malformed
+        # or CSRF-rejected attempts, so brute-force volume is bounded.
+        wait = login_post_limiter.check(ip)
+        if wait > 0:
+            record_activity(db_path, "login.rate_limit", ip=ip, detail=f"retry_after={wait}s")
+            resp = make_response(
+                render_login_page(
+                    config=config,
+                    locale=g.locale,
+                    csp_nonce=g.csp_nonce,
+                    locked_out=True,
+                    retry_after=wait,
+                    csrf_token=ensure_csrf_token(session),
+                    lang=g.lang,
+                ),
+                429,
+            )
+            resp.headers["Retry-After"] = str(wait)
+            return resp
         # CSRF: the token is minted on GET /login and echoed back in a hidden field.
         if not csrf_valid(session, request.form.get("csrf_token")):
             record_activity(db_path, "login.csrf_reject", ip=ip)
@@ -373,6 +457,7 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
         supplied = request.form.get("password") or ""
         if hmac.compare_digest(supplied, admin_password):
             login_limiter.reset(ip)
+            session.permanent = True
             session["admin"] = True
             session.pop("csrf_token", None)  # rotate the token on privilege change
             record_activity(db_path, "login.success", ip=ip)
@@ -459,16 +544,23 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
 
     @app.after_request
     def _headers(response: Response) -> Response:
-        if response.mimetype == "text/html":
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; "
-                f"script-src 'self' 'nonce-{g.csp_nonce}'; "
-                "style-src 'self' 'unsafe-inline'; "
-                "img-src 'self' data: https:; "
-                "frame-ancestors 'none'"
-            )
+        # One helper applies the full header set to every response (HTML, JSON,
+        # files, errors). Every inline script/style carries the per-request nonce.
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            f"script-src 'self' 'nonce-{g.csp_nonce}'; "
+            f"style-src 'self' 'nonce-{g.csp_nonce}'; "
+            "img-src 'self' data:; "
+            "frame-ancestors 'none'; "
+            "base-uri 'none'; "
+            "form-action 'self'; "
+            "object-src 'none'"
+        )
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         if force_hsts:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if allowed_origins and request.path.startswith("/api/"):
@@ -478,7 +570,14 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
                 response.headers.setdefault("Vary", "Origin")
         # Remember an explicit language choice so it sticks across pages.
         if request.args.get("lang") in ("en", "vi"):
-            response.set_cookie("lang", request.args["lang"], max_age=31536000, samesite="Lax", httponly=True)
+            response.set_cookie(
+                "lang",
+                request.args["lang"],
+                max_age=31536000,
+                samesite="Lax",
+                httponly=True,
+                secure=(mode == "production"),
+            )
         return response
 
     return app
