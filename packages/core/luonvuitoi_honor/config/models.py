@@ -209,8 +209,17 @@ class DataMapping(_Strict):
 
 
 class AdminConfig(_Strict):
+    """Admin surface toggle + auth mode."""
+
     enabled: bool = True
     auth_mode: AdminAuthMode = "password"
+    allow_insecure_password: bool = Field(
+        default=False,
+        description=(
+            "Demo-only escape hatch: allow a weak/placeholder ADMIN_PASSWORD in production. "
+            "Missing ADMIN_PASSWORD and SECRET_KEY checks stay hard failures."
+        ),
+    )
 
 
 class Contact(_Strict):

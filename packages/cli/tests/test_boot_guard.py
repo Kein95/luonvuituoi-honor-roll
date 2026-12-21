@@ -28,7 +28,10 @@ def _isolate_env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
-def _config_dict(*, admin_enabled: bool = True) -> dict:
+def _config_dict(*, admin_enabled: bool = True, allow_insecure_password: bool = False) -> dict:
+    admin: dict = {"enabled": admin_enabled, "auth_mode": "password"}
+    if allow_insecure_password:
+        admin["allow_insecure_password"] = True
     return {
         "project": {
             "name": "Boot Guard Roll",
@@ -47,13 +50,20 @@ def _config_dict(*, admin_enabled: bool = True) -> dict:
         ],
         "editions": [{"competition_id": "demo-a", "year": 2027, "label": "Demo A 2027", "upcoming": True}],
         "medals": {"GOLD": {"rank": 1, "label_en": "Gold", "label_vi": "Vàng"}},
-        "admin": {"enabled": admin_enabled, "auth_mode": "password"},
+        "admin": admin,
     }
 
 
-def _write_config(tmp_path: Path, *, admin_enabled: bool = True) -> Path:
+def _write_config(
+    tmp_path: Path, *, admin_enabled: bool = True, allow_insecure_password: bool = False
+) -> Path:
     cfg = tmp_path / "honor.config.json"
-    cfg.write_text(json.dumps(_config_dict(admin_enabled=admin_enabled)), encoding="utf-8")
+    cfg.write_text(
+        json.dumps(
+            _config_dict(admin_enabled=admin_enabled, allow_insecure_password=allow_insecure_password)
+        ),
+        encoding="utf-8",
+    )
     return cfg
 
 
@@ -151,3 +161,55 @@ def test_unknown_honor_env_fails_closed(tmp_path: Path, monkeypatch: pytest.Monk
     cfg = _write_config(tmp_path)
     with pytest.raises(RuntimeError, match="Invalid HONOR_ENV"):
         build_app(cfg, tmp_path)
+
+
+def test_production_allow_insecure_password_boots_with_weak_password_and_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    monkeypatch.setenv("ADMIN_PASSWORD", "admin")
+    monkeypatch.setenv("SECRET_KEY", _SAFE_SECRET)
+    cfg = _write_config(tmp_path, allow_insecure_password=True)
+    with caplog.at_level(logging.WARNING, logger="luonvuitoi_honor_cli.server.app"):
+        app = build_app(cfg, tmp_path)
+    assert "ADMIN password intentionally insecure (allow_insecure_password=true) — demo only" in caplog.text
+    assert app.test_client().get("/health").status_code == 200
+
+
+def test_production_allow_insecure_password_still_refuses_missing_admin_password(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    monkeypatch.setenv("SECRET_KEY", _SAFE_SECRET)
+    cfg = _write_config(tmp_path, allow_insecure_password=True)
+    with pytest.raises(RuntimeError) as exc:
+        build_app(cfg, tmp_path)
+    assert "ADMIN_PASSWORD is not set" in str(exc.value)
+
+
+def test_production_allow_insecure_password_still_refuses_secret_key_problems(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    monkeypatch.setenv("ADMIN_PASSWORD", "admin")
+    cfg = _write_config(tmp_path, allow_insecure_password=True)
+    with pytest.raises(RuntimeError) as missing_exc:
+        build_app(cfg, tmp_path)
+    assert "SECRET_KEY is not set" in str(missing_exc.value)
+
+    monkeypatch.setenv("SECRET_KEY", "change-me-now")
+    with pytest.raises(RuntimeError) as placeholder_exc:
+        build_app(cfg, tmp_path)
+    assert "SECRET_KEY is still a placeholder" in str(placeholder_exc.value)
+
+
+def test_production_refuses_weak_admin_password_without_opt_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    monkeypatch.setenv("ADMIN_PASSWORD", "admin")
+    monkeypatch.setenv("SECRET_KEY", _SAFE_SECRET)
+    cfg = _write_config(tmp_path)
+    with pytest.raises(RuntimeError, match="placeholder") as exc:
+        build_app(cfg, tmp_path)
+    assert "ADMIN_PASSWORD" in str(exc.value)

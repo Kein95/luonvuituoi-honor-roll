@@ -47,6 +47,9 @@ _BOOT_PRODUCTION_ALIASES = frozenset({"production", "prod", "enforce"})
 _BOOT_DEVELOPMENT_ALIASES = frozenset({"development", "dev", "test", "local"})
 _TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 _DEBUG_ENV_VARS = ("FLASK_DEBUG", "HONOR_DEBUG", "DEBUG")
+_DEMO_INSECURE_ADMIN_WARNING = (
+    "ADMIN password intentionally insecure (allow_insecure_password=true) — demo only"
+)
 
 
 def _boot_mode(env: Mapping[str, str] | None = None) -> str:
@@ -93,7 +96,7 @@ def _boot_security_issues(config: HonorConfig, env: Mapping[str, str] | None = N
                 "ADMIN_PASSWORD is not set while admin.enabled=true "
                 "(admin login stays locked; set a strong password or set admin.enabled=false)"
             )
-        elif _is_placeholder_secret(admin_password):
+        elif _is_placeholder_secret(admin_password) and not config.admin.allow_insecure_password:
             issues.append("ADMIN_PASSWORD is still a placeholder value (change-me...)")
         secret_key = str(source.get("SECRET_KEY", "")).strip()
         if not secret_key:
@@ -116,9 +119,22 @@ def _boot_security_issues(config: HonorConfig, env: Mapping[str, str] | None = N
     return issues
 
 
+def _boot_security_warnings(config: HonorConfig, env: Mapping[str, str] | None = None) -> list[str]:
+    """List suppressed demo-only security violations that still deserve a loud warning."""
+    if not (config.admin.enabled and config.admin.allow_insecure_password):
+        return []
+    source = os.environ if env is None else env
+    admin_password = str(source.get("ADMIN_PASSWORD", "")).strip()
+    if admin_password and _is_placeholder_secret(admin_password):
+        return [_DEMO_INSECURE_ADMIN_WARNING]
+    return []
+
+
 def _assert_boot_security(config: HonorConfig, env: Mapping[str, str] | None = None) -> None:
     """Fail fast on insecure admin defaults in production; warn in development."""
     mode = _boot_mode(env)
+    for warning in _boot_security_warnings(config, env):
+        _LOGGER.warning(warning)
     issues = _boot_security_issues(config, env)
     if not issues:
         return

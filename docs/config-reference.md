@@ -117,8 +117,14 @@ Set any optional column to `null` (or omit it) when your source doesn't have it.
 ## `admin`
 
 ```json
-"admin": { "enabled": true, "auth_mode": "password" }
+"admin": { "enabled": true, "auth_mode": "password", "allow_insecure_password": false }
 ```
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `allow_insecure_password` | boolean | `false` | Demo-only escape hatch: allow a weak/placeholder `ADMIN_PASSWORD` in production while `admin.enabled: true`. |
+
+`allow_insecure_password` is a demo-only escape hatch for public synthetic-data demos (e.g. `ADMIN_PASSWORD=admin`). When `true`, the production boot guard downgrades the placeholder-password refusal into a loud warning (`ADMIN password intentionally insecure (allow_insecure_password=true) — demo only`) instead of refusing to boot. Missing `ADMIN_PASSWORD` and every `SECRET_KEY` check (missing, placeholder, too short) stay hard failures, and every other guard is unchanged. **Never enable it for real seasons or real student data** — leave it `false` (the default).
 
 !!! warning "Admin auth scope"
     The admin surface (`/admin` + `/api/admin/*`) is protected by **built-in session authentication**: `/login` verifies `ADMIN_PASSWORD`, sets a signed session cookie (`SECRET_KEY`, at least 32 bytes in production), and enforces CSRF tokens, per-IP login rate limiting, and an audit log. In production mode (`HONOR_ENV=production`, or `VERCEL_ENV=production` on Vercel) the app refuses to boot while `enabled: true` and `ADMIN_PASSWORD`/`SECRET_KEY` are missing, placeholder, or weak; in development it logs warnings. See [Admin auth](admin-auth.md) and [Season rollout](season-rollout.md). Set `enabled: false` to disable the write surface entirely.

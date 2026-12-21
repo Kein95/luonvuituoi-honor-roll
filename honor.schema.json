@@ -2,6 +2,7 @@
   "$defs": {
     "AdminConfig": {
       "additionalProperties": false,
+      "description": "Admin surface toggle + auth mode.",
       "properties": {
         "enabled": {
           "default": true,
@@ -13,6 +14,12 @@
           "default": "password",
           "title": "Auth Mode",
           "type": "string"
+        },
+        "allow_insecure_password": {
+          "default": false,
+          "description": "Demo-only escape hatch: allow a weak/placeholder ADMIN_PASSWORD in production. Missing ADMIN_PASSWORD and SECRET_KEY checks stay hard failures.",
+          "title": "Allow Insecure Password",
+          "type": "boolean"
         }
       },
       "title": "AdminConfig",
