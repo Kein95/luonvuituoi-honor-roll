@@ -14,7 +14,19 @@ All notable changes to LUONVUITUOI-HONOR ROLL. Format follows [Keep a Changelog]
 - **CI supply-chain hardening**: least-privilege workflow permissions, SHA-pinned actions, gitleaks secret scan, dependency-review, and a push/PR + weekly `pip-audit` gate.
 - **Security hardening**: CSP nonce headers with every inline `<script>`/`<style>` nonce'd (no `unsafe-inline`), cookie hardening (`Secure`/`HttpOnly`/`SameSite=Lax`), `TRUSTED_HOSTS` enforcement, 2 MB request body cap, generic 500 handlers, fixed-window login rate limiting (10/min/IP, bounded state), and Flask 3.1.3 / Werkzeug 3.1.9 dependency bumps.
 
-## [0.2.0] - 2026-12-21
+### Added
+
+- **Neobrutalist portal UI redesign**: shared token system and components across gallery, search, hall of fame, teams, login, and admin pages (system font stacks; the Google Fonts link and CSP `font-src` entry are removed). PNG card fixes: fonts are awaited before drawing, vector medal shapes replace emoji, Vietnamese names wrap via `fillText` width limits, and filenames are NFC-normalised with a Windows reserved-name guard.
+- **Opt-in Claymorphism theme**: a header theme switch (persisted in `localStorage`, synced across tabs, with a pre-paint script to avoid a flash) selects a `clay` theme with softer radii, layered shadows, and a pastel palette; the default stays the neobrutalist theme and PNG card colours are pinned to the classic palette so downloads are identical across themes.
+- **Medal-tier colours**: both palettes gain tiered medal colours, and medal/team award codes are mapped to semantic tiers carried through the gallery, hall, search, teams, modal, and admin views.
+- **VIP hall of fame**: a plaque-style hero and a top-3 podium ahead of the existing tier-band card grid, in both themes.
+- **Demo credentials in config**: new `admin.password` and `admin.secret_key` fields (default null), resolved env-first and used for the session and `/login` only when the new `admin.allow_insecure_password` flag (default false) is set. With that flag the production boot guard logs a demo-only warning for a placeholder password instead of refusing; a missing password and all `SECRET_KEY` checks remain hard failures.
+- **Admin on the live demo**: the root demo config re-enables admin using the committed demo credentials.
+
+### Changed
+
+- **Demo DB shipping reversed**: the 0.2.0 decision to regenerate the demo DB at Vercel build time (via `requirements.txt`, then a toolkit pip install, then `uv run`) was replaced by committing `data/honor-demo.db` and dropping the Vercel `buildCommand`; admin was briefly disabled on the demo deploy in between.
+- **Demo 2027 banner retired**: the root demo 2027 editions are no longer marked `upcoming`, so the "coming soon" banner is gone while the editions and year facet stay.## [0.2.0] - 2026-12-21
 
 ### Added
 
