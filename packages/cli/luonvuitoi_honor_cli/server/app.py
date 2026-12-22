@@ -66,6 +66,14 @@ _DEMO_INSECURE_ADMIN_WARNING = (
 _DEMO_CONFIG_CREDENTIALS_WARNING = (
     "ADMIN credentials come from committed demo config — anyone can read them; demo only"
 )
+_PUBLIC_CONFIG_SIGNING_KEY_WARNING = (
+    "SECRET_KEY comes from committed demo config while allow_insecure_password=true — "
+    "admin sessions are signed with a key that is public in the repository, so anyone can forge an admin session"
+)
+_TRUST_PROXY_HEADERS_WARNING = (
+    "TRUST_PROXY_HEADERS is unset in production — ProxyFix is off, so every visitor shares one "
+    "rate-limit / lockout bucket and audit IPs record the proxy address; set TRUST_PROXY_HEADERS=1"
+)
 
 
 def _boot_mode(env: Mapping[str, str] | None = None) -> str:
@@ -195,17 +203,21 @@ def _boot_security_issues(config: HonorConfig, env: Mapping[str, str] | None = N
 
 
 def _boot_security_warnings(config: HonorConfig, env: Mapping[str, str] | None = None) -> list[str]:
-    """List suppressed demo-only security violations that still deserve a loud warning."""
-    if not (config.admin.enabled and config.admin.allow_insecure_password):
-        return []
+    """List suppressed demo-only security violations and production-only risks that deserve a warning."""
     source = os.environ if env is None else env
     warnings: list[str] = []
     admin_password, admin_password_source = _resolve_admin_password(config, source)
     _, secret_key_source = _resolve_secret_key(config, source)
-    if admin_password_source == "env" and admin_password and _is_placeholder_secret(admin_password):
-        warnings.append(_DEMO_INSECURE_ADMIN_WARNING)
-    if "config" in (admin_password_source, secret_key_source):
-        warnings.append(_DEMO_CONFIG_CREDENTIALS_WARNING)
+    if config.admin.enabled and config.admin.allow_insecure_password:
+        if admin_password_source == "env" and admin_password and _is_placeholder_secret(admin_password):
+            warnings.append(_DEMO_INSECURE_ADMIN_WARNING)
+        if "config" in (admin_password_source, secret_key_source):
+            warnings.append(_DEMO_CONFIG_CREDENTIALS_WARNING)
+    if _boot_mode(source) == "production":
+        if config.admin.enabled and secret_key_source == "config":
+            warnings.append(_PUBLIC_CONFIG_SIGNING_KEY_WARNING)
+        if str(source.get("TRUST_PROXY_HEADERS", "")).strip().lower() not in _TRUE_VALUES:
+            warnings.append(_TRUST_PROXY_HEADERS_WARNING)
     return warnings
 
 
@@ -476,8 +488,10 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
             401,
         )
 
-    @app.route("/logout", methods=["GET", "POST"])
+    @app.post("/logout")
     def _logout():
+        if not csrf_valid(session, request.form.get("csrf_token")):
+            return ("invalid CSRF token", 400)
         if session.get("admin"):
             record_activity(db_path, "logout", ip=_client_ip())
         session.pop("admin", None)

@@ -55,7 +55,19 @@ curl https://<project>.vercel.app/health
 # → {"ok":true}
 ```
 
-Then open `/` (you should see the 2027 "coming soon" banner from `upcoming_editions`), `/search`, `/hall-of-fame`, `/teams`, and `/login`.
+Then open `/`, `/search`, `/hall-of-fame`, `/teams`, and `/login`. The deployed demo's 2027 editions ship with `"upcoming": false`, so `/` shows the roll without a "coming soon" banner (the banner was retired for the demo editions); a freshly scaffolded project keeps `"upcoming": true` and shows the banner until you flip it to `false`.
+
+## Demo-only deployment
+
+The root Vercel deployment is a **demo**: synthetic data only, with the public `admin` / `admin` login chosen by the owner. It stays exactly as it is. Do not load a real cohort onto a deployment like it until every precondition below is cleared (see also [Season rollout](season-rollout.md)):
+
+- **Project files are served at their repo paths.** On Vercel, project files the function does not consume are static output. Verified live on 2026-12-22: `/honor.config.json` and `/data/honor-demo.db` answer 200. Before any real data goes in — and for any portal handling real students — `/honor.config.json`, `/data/<slug>.db`, `/docs/security.md`, `/scripts/*.py`, and `/.github/workflows/*.yml` must all answer 404. The demo DB and config (password + signing key) are public in the repo by the owner's decision for this synthetic demo only.
+- **`SECRET_KEY` must come from the environment.** With the demo flag (`admin.allow_insecure_password: true`) on, the config-sourced value signs admin sessions; that value is public in the repository, and a forged admin cookie that skips the login path was reproduced on the live demo. Setting `SECRET_KEY` in the Vercel project overrides it.
+- **The Vercel function filesystem is read-only.** `admin_activity` audit rows are never written and admin add/delete return 500 on Vercel (from the code and the platform documentation; not reproduced). Use the Docker deploy (writable volume) for a portal that needs admin writes and an audit log.
+- **Login limits are counted per function instance.** The login lockout and fixed-window counters live in one serverless function instance; parallel or cold instances start from zero. Brute-force protection across instances needs a shared counter store.
+- **Set `TRUST_PROXY_HEADERS` in the Vercel project.** Without it ProxyFix is off, so every visitor shares one rate-limit bucket (five bad logins can lock the admin out for everyone) and audit IPs record the proxy address.
+
+The production boot guard stops deploys with missing, placeholder, or short env credentials, but it does not catch the demo flag, missing `TRUST_PROXY_HEADERS`, or the Vercel filesystem limits above; those remain operator responsibilities.
 
 ## Notes
 

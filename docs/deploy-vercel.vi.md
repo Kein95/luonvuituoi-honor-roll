@@ -55,7 +55,19 @@ curl https://<project>.vercel.app/health
 # → {"ok":true}
 ```
 
-Sau đó mở `/` (phải thấy banner "sắp diễn ra" của phiên bản 2027 từ `upcoming_editions`), `/search`, `/hall-of-fame`, `/teams`, và `/login`.
+Sau đó mở `/`, `/search`, `/hall-of-fame`, `/teams`, và `/login`. Trên bản demo đã triển khai, các phiên bản 2027 có `"upcoming": false`, nên `/` hiển thị bảng vinh danh không kèm banner "sắp diễn ra" (banner đã được bỏ cho các phiên bản demo); dự án vừa scaffold vẫn có `"upcoming": true` và hiển thị banner cho tới khi bạn đặt lại thành `false`.
+
+## Demo-only deployment
+
+Bản triển khai Vercel ở gốc repo là **demo**: chỉ dữ liệu tổng hợp, với đăng nhập `admin` / `admin` công khai do chủ dự án quyết định. Nó giữ nguyên như hiện tại. Không nạp cohort thật lên một bản triển khai như vậy cho tới khi xử lý đủ mọi điều kiện dưới đây (xem thêm [Kế hoạch mùa giải](season-rollout.md)):
+
+- **Tệp dự án được phục vụ tại đường dẫn repo.** Trên Vercel, tệp dự án mà hàm không tiêu thụ vẫn là output tĩnh. Đã kiểm chứng trực tiếp 2026-12-22: `/honor.config.json` và `/data/honor-demo.db` trả 200. Trước khi đưa bất kỳ dữ liệu thật nào vào — và với mọi portal chứa dữ liệu học sinh thật — `/honor.config.json`, `/data/<slug>.db`, `/docs/security.md`, `/scripts/*.py`, và `/.github/workflows/*.yml` đều phải trả 404. DB demo và config (mật khẩu + khóa ký) công khai trong repo theo quyết định của chủ dự án, chỉ cho demo tổng hợp này.
+- **`SECRET_KEY` phải lấy từ biến môi trường.** Khi bật cờ demo (`admin.allow_insecure_password: true`), giá trị trong config ký cookie quản trị; giá trị này công khai trong repo, và cookie quản trị giả bỏ qua bước đăng nhập đã được tái hiện trên bản live. Đặt `SECRET_KEY` trong project Vercel sẽ ghi đè.
+- **Hệ thống tệp của hàm Vercel chỉ đọc.** Bảng kiểm toán `admin_activity` không bao giờ ghi được và thao tác thêm/xoá của quản trị trả 500 trên Vercel (theo mã nguồn và tài liệu nền tảng; chưa tái hiện). Dùng bản triển khai Docker (volume ghi được) cho portal cần ghi quản trị và nhật ký kiểm toán.
+- **Giới hạn đăng nhập tính theo từng instance hàm.** Bộ đếm lockout và fixed-window nằm trong một instance hàm serverless; instance song song hoặc cold start bắt đầu lại từ 0. Chống vét cạn xuyên instance cần kho đếm dùng chung.
+- **Đặt `TRUST_PROXY_HEADERS` trong project Vercel.** Nếu thiếu, ProxyFix tắt, mọi khách dùng chung một bucket giới hạn (năm lần đăng nhập sai có thể khoá quản trị cho tất cả) và IP trong nhật ký là địa chỉ proxy.
+
+Boot guard production ngăn triển khai với bí mật môi trường thiếu, là giá trị mẫu, hoặc quá ngắn, nhưng không bắt được cờ demo, `TRUST_PROXY_HEADERS` bị thiếu, hay các giới hạn hệ thống tệp Vercel ở trên; đó vẫn là trách nhiệm của người vận hành.
 
 ## Ghi chú
 

@@ -2,6 +2,9 @@
 
 The honor roll uses a single password-based login scheme, checked with a timing-safe HMAC compare to prevent timing attacks.
 
+!!! warning "Demo-only deployment"
+    The public Vercel demo keeps the owner-chosen `admin` / `admin` login and synthetic data. With `admin.allow_insecure_password: true`, config-sourced demo credentials are honored, and a config-sourced `SECRET_KEY` is public in the repository (anyone can forge an admin session); an unset `SECRET_KEY` env, a read-only Vercel filesystem (no audit rows, 500 on admin writes), per-instance login limits, and static exposure of `honor.config.json` and `data/honor-demo.db` are all demo-only risks. Before loading real data, clear every precondition in [Demo-only deployment](deploy-vercel.md#demo-only-deployment).
+
 ## Login flow
 
 1. Navigate to `https://<your-portal>/login`.

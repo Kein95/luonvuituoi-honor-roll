@@ -77,8 +77,30 @@ def test_login_flow(app_client):  # type: ignore[no-untyped-def]
     ok = app_client.post("/login", data={"password": "test-secret", "csrf_token": token})
     assert ok.status_code in (302, 303)
     assert app_client.get("/admin").status_code == 200
-    app_client.get("/logout")
+    # Login rotates the CSRF token; /admin mints the fresh one for the logout form.
+    with app_client.session_transaction() as sess:
+        logout_token = sess.get("csrf_token")
+    out = app_client.post("/logout", data={"csrf_token": logout_token})
+    assert out.status_code in (302, 303)
     assert app_client.get("/admin").status_code in (301, 302, 303, 307, 308)
+
+
+def test_logout_is_post_only_and_requires_csrf(admin_client):  # type: ignore[no-untyped-def]
+    assert admin_client.get("/logout").status_code == 405
+    assert admin_client.post("/logout", data={}).status_code == 400
+    assert admin_client.post("/logout", data={"csrf_token": "wrong"}).status_code == 400
+    page = admin_client.get("/admin")
+    assert page.status_code == 200
+    assert b'action="/logout"' in page.data
+    with admin_client.session_transaction() as sess:
+        token = sess.get("csrf_token")
+    out = admin_client.post("/logout", data={"csrf_token": token})
+    assert out.status_code in (302, 303)
+    assert out.headers["Location"].endswith("/")
+    with admin_client.session_transaction() as sess:
+        assert "admin" not in sess
+        assert "csrf_token" not in sess
+    assert admin_client.get("/admin").status_code in (301, 302, 303, 307, 308)
 
 
 def test_login_rejects_missing_csrf(app_client):  # type: ignore[no-untyped-def]

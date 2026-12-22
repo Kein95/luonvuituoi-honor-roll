@@ -220,6 +220,16 @@
       transition: transform 80ms ease, box-shadow 80ms ease;
     }
     .nav a:hover { transform: translate(-1px, -1px); box-shadow: var(--shadow-2); }
+    .nav .logout-form { display: inline-flex; margin: 0; }
+    .nav .logout-form button {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+      border: 2px solid var(--c-border); border-radius: var(--radius-sm);
+      background: var(--c-surface); color: var(--c-ink);
+      font: inherit; font-weight: 700; font-size: var(--fs-small); text-decoration: none;
+      box-shadow: var(--shadow-1); cursor: pointer;
+      transition: transform 80ms ease, box-shadow 80ms ease;
+    }
+    .nav .logout-form button:hover { transform: translate(-1px, -1px); box-shadow: var(--shadow-2); }
     .nav a.active { background: var(--c-nav-active-bg, var(--c-accent-3)); color: var(--c-nav-active-ink, var(--c-ink-deep)); box-shadow: 3px 3px 0 var(--c-border); }
     .nav a.active:hover { box-shadow: var(--shadow-2); }
     .lang-switch { margin-left: auto; display: flex; }
@@ -972,7 +982,10 @@
           <a href="/">{{ locale.roll.title }}</a>
           {% if admin_authed %}
           <a href="/admin" class="{% block nav_admin %}{% endblock %}"{% if self.nav_admin()|trim == 'active' %} aria-current="page"{% endif %}>{{ locale.admin.title }}</a>
-          <a href="/logout">{{ locale.admin.logout }}</a>
+          <form method="post" action="/logout" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">{{ locale.admin.logout }}</button>
+          </form>
           {% endif %}
           {% else %}
           <a href="/" class="{% block nav_roll %}active{% endblock %}"{% if self.nav_roll()|trim == 'active' %} aria-current="page"{% endif %}>{{ locale.roll.title }}</a>
