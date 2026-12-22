@@ -17,7 +17,7 @@ Bản demo công khai trên Vercel chỉ dùng dữ liệu tổng hợp, với �
 - **Năm/mùa nằm trong config**, không hardcode năm, nhãn mùa hay danh sách học sinh vào code/seed. Đổi mùa = sửa `honor.config.json` (mục `editions[]`), roster JSON và nhãn cuộc thi; không sửa code.
 - **Zero-leak**: không commit `.env`, khóa bí mật, DB thật, roster thật, hay ảnh chụp chứa thông tin thật. Demo/test chỉ dùng dữ liệu tổng hợp (`examples/demo-honor`, `lvt-honor seed`).
 - **Không ghi đè DB khi chưa sao lưu**: luôn chạy `--dry-run`, sao lưu DB, rồi mới `--replace`; kiểm tra đúng số đếm trước/sau.
-- **DB demo là tệp đã commit, DB thật thì không**: `data/honor-demo.db` được track có chủ đích (dù `.gitignore` bỏ qua `data/*.db` và `**/data/*.db`), được dựng lại cục bộ từ JSON tổng hợp bằng `scripts/prepare_demo_db.py`; `vercel.json` không có `buildCommand`. Không bao giờ commit DB dữ liệu thật — tạo cục bộ hoặc trong CI.
+- **DB demo là tệp đã commit, DB thật thì không**: `data/honor-demo.db` được track có chủ đích (dù `.gitignore` bỏ qua `data/*.db` và `**/data/*.db`), được dựng lại cục bộ từ JSON tổng hợp bằng `scripts/prepare_demo_db.py`; `vercel.json` không có `buildCommand`. Không bao giờ commit DB dữ liệu thật: tạo cục bộ hoặc trong CI.
 - **Không deploy cây bẩn**: commit + push trước; không deploy zip cũ hay working tree chưa commit.
 
 ## 1. Scaffold và cấu hình
@@ -146,7 +146,7 @@ git push origin main
 vercel deploy --prod
 ```
 
-- **Vercel**: `vercel.json` không đặt `buildCommand`; `data/honor-demo.db` đã commit sẵn (dựng lại cục bộ từ `examples/demo-honor/data/*.json` bằng `scripts/prepare_demo_db.py`) và được `includeFiles` đóng gói qua mẫu `data/**` vào hàm serverless. DB dữ liệu thật không commit — tạo cục bộ/CI rồi đóng gói (hoặc thêm `buildCommand` khi môi trường có Python).
+- **Vercel**: `vercel.json` không đặt `buildCommand`; `data/honor-demo.db` đã commit sẵn (dựng lại cục bộ từ `examples/demo-honor/data/*.json` bằng `scripts/prepare_demo_db.py`) và được `includeFiles` đóng gói qua mẫu `data/**` vào hàm serverless. DB dữ liệu thật không commit: tạo cục bộ/CI rồi đóng gói (hoặc thêm `buildCommand` khi môi trường có Python).
 - **Docker**: build `Dockerfile` với `wsgi.py`; truyền `ADMIN_PASSWORD`, `SECRET_KEY`, `HONOR_ENV=production` qua môi trường container; mount `honor.config.json` + `data/` (DB được tạo trong quá trình deploy/import, không commit).
 - **Rollback**: quay lại commit đã push trước đó trên Vercel, hoặc khôi phục bản sao lưu DB ở mục 3.
 

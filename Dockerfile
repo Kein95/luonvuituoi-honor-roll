@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
@@ -32,10 +31,6 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# curl is only needed by HEALTHCHECK / the compose probe; no build tools here.
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY --from=builder /build/wheels /tmp/wheels
 RUN python -m pip install --no-index --find-links /tmp/wheels \
         luonvuitoi-honor luonvuitoi-honor-cli gunicorn \
@@ -55,6 +50,6 @@ USER app
 EXPOSE 8000
 # /health is a cheap, dependency-free probe — no DB write, no rate-limit impact.
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:8000/health || exit 1
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)" || exit 1
 
 CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:8000 --workers ${WEB_CONCURRENCY:-1} --timeout 60 --access-logfile - wsgi:app"]
