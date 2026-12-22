@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="LUONVUITUOI HONOR ROLL">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3399FF"/>
+      <stop offset="1" stop-color="#5B3FD6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#tile)" stroke="#333333" stroke-width="4"/>
+  <path d="M23 40 L19 57 L29 51 Z" fill="#FF4467" stroke="#333333" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M41 40 L45 57 L35 51 Z" fill="#FF4467" stroke="#333333" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="32" cy="29" r="17" fill="#FFD53A" stroke="#333333" stroke-width="4"/>
+  <circle cx="32" cy="29" r="9" fill="none" stroke="#333333" stroke-width="3"/>
+</svg>

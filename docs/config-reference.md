@@ -35,7 +35,7 @@
 
 - `slug` must be lowercase kebab-case; it names the SQLite file (`data/<slug>.db`).
 - `locale` is `"en"` or `"vi"`; selects the UI strings.
-- `branding.logo_url` must start with `/`, `http://`, `https://`, or `data:image/` (XSS sink closed).
+- `branding.logo_url` must start with `/`, `http://`, `https://`, or `data:image/` (XSS sink closed). When it is unset, pages declare the built-in SVG icon at `/favicon.svg`; setting `logo_url` replaces that icon link.
 
 ## `competitions[]`
 
