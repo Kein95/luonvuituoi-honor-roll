@@ -4,6 +4,10 @@ All notable changes to LUONVUITUOI-HONOR ROLL. Format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+
+- **Built-in favicon**: the portal serves a bundled SVG medal icon at `/favicon.svg` (and `/favicon.ico`) and declares it in the base template whenever `branding.logo_url` is unset, so first visits no longer hit a 404 icon request; a configured `logo_url` still replaces it.
+
 ## [0.3.0] - 2026-12-22
 
 - **Docs match the committed demo DB**: `data/honor-demo.db` is a committed, force-added synthetic demo artifact regenerated locally from `examples/demo-honor` JSON by `scripts/prepare_demo_db.py`; `vercel.json` declares no `buildCommand`. `docs/season-rollout.md` and README now describe that and add a precondition list to clear before loading a real cohort.

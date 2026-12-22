@@ -16,6 +16,8 @@ import secrets
 from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import timedelta
+from functools import lru_cache
+from importlib import resources
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -241,6 +243,12 @@ def _assert_boot_security(config: HonorConfig, env: Mapping[str, str] | None = N
         _LOGGER.warning("Insecure development default (allowed only in development): %s", issue)
 
 
+@lru_cache(maxsize=1)
+def _builtin_favicon() -> bytes:
+    """Read the bundled SVG icon once; it serves both /favicon.svg and /favicon.ico."""
+    return resources.files("luonvuitoi_honor").joinpath("static", "favicon.svg").read_bytes()
+
+
 def _json_body() -> dict:
     raw = request.get_data(cache=False) or b""
     if len(raw) > MAX_BODY_BYTES:
@@ -337,6 +345,11 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
     @app.get("/health")
     def _health():
         return jsonify({"ok": True}), 200
+
+    @app.get("/favicon.svg")
+    @app.get("/favicon.ico")
+    def _favicon():
+        return Response(_builtin_favicon(), mimetype="image/svg+xml")
 
     @app.get("/")
     def _roll():

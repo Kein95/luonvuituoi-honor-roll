@@ -35,7 +35,7 @@
 
 - `slug` phải là kebab-case chữ thường; giá trị này dùng để đặt tên tệp SQLite (`data/<slug>.db`).
 - `locale` nhận giá trị `"en"` hoặc `"vi"`, quyết định bộ chuỗi giao diện hiển thị.
-- `branding.logo_url` phải bắt đầu bằng `/`, `http://`, `https://` hoặc `data:image/` (nhằm chặn đường rò rỉ qua XSS).
+- `branding.logo_url` phải bắt đầu bằng `/`, `http://`, `https://` hoặc `data:image/` (nhằm chặn đường rò rỉ qua XSS). Khi không đặt, các trang khai báo biểu tượng SVG tích hợp tại `/favicon.svg`; đặt `logo_url` sẽ thay thế liên kết biểu tượng đó.
 
 ## `competitions[]`
 
