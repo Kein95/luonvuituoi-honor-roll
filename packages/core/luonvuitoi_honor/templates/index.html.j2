@@ -46,6 +46,7 @@
   .tbl-wrap{max-height:420px;overflow:auto}
   .tbl{min-width:640px}
 }
+.tbl-wrap:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px}
 .tbl td.comp{color:var(--c-ink-muted);font-weight:600}
 .tbl td{overflow-wrap:anywhere}
 .modal h3{font-family:var(--font-display);text-align:center;font-size:1.45rem;color:var(--c-ink);padding:0 36px}
@@ -135,7 +136,7 @@
 </div>
 
 <h3 class="sec-h">{{ locale.roll.view_table }}</h3>
-<div class="tbl-wrap">
+<div class="tbl-wrap" tabindex="0" role="region" aria-label="{{ locale.roll.table_region }}">
 <table class="tbl">
   <thead>
     <tr>

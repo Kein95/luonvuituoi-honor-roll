@@ -30,6 +30,7 @@ from luonvuitoi_honor.ui import (
     render_hall_of_fame_page,
     render_honor_roll_page,
     render_login_page,
+    render_not_found_page,
     render_search_page,
     render_teams_page,
     set_public_base_url,
@@ -324,6 +325,19 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
     @app.errorhandler(honor_api.ApiError)
     def _api_err(e):
         return jsonify({"error": str(e)}), 400
+
+    @app.errorhandler(404)
+    def _not_found(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "not found"}), 404
+        html = render_not_found_page(
+            config=config,
+            locale=g.locale,
+            csp_nonce=g.csp_nonce,
+            admin_authed=_authed(),
+            lang=g.lang,
+        )
+        return Response(html, status=404, mimetype="text/html")
 
     @app.errorhandler(500)
     def _internal_error(e):
