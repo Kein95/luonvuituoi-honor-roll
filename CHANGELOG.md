@@ -4,6 +4,8 @@ All notable changes to LUONVUITUOI-HONOR ROLL. Format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 - **Docs match the committed demo DB**: `data/honor-demo.db` is a committed, force-added synthetic demo artifact regenerated locally from `examples/demo-honor` JSON by `scripts/prepare_demo_db.py`; `vercel.json` declares no `buildCommand`. `docs/season-rollout.md` and README now describe that and add a precondition list to clear before loading a real cohort.
 - **Demo-only deployment warnings**: new "Demo-only deployment" section in `docs/deploy-vercel.md` (EN/VI) with pointers from the security and admin-auth docs; covers repo-path static exposure (verified 200 for `/honor.config.json` and `/data/honor-demo.db`), the public config signing key, the read-only Vercel filesystem (no audit rows, 500 on admin writes), per-instance login limits, and `TRUST_PROXY_HEADERS`. Also corrected the stale 2027 "coming soon" banner expectation.
 - **Boot warnings (demo still boots)**: production mode now logs a warning when the signing key comes from committed config (`allow_insecure_password`) and names the public-key/forged-session risk, and when `TRUST_PROXY_HEADERS` is unset.
@@ -54,3 +56,8 @@ Initial public release. Config-driven student honor-roll toolkit. This is the pu
 - **Test suite**: 98 tests covering config models (positive and negative cases for every invariant, including unsafe-code rejection), loader, ingest (readers, orchestrator, teams), queries (filtering, ranking, search, stats, hall-of-fame, teams), API (add/delete/grade/photo validation), UI renderers, locale, schema sync, CLI smoke, and E2E tests hitting the full Flask surface (auth, HSTS/CORS, language switch).
 - **Docs**: MkDocs Material site with EN and VI, covering quickstart, configuration reference, architecture, and deploy guides.
 - **Governance**: `SECURITY.md` (threat model and hardening checklist), `CONTRIBUTING.md`, and this changelog.
+
+[Unreleased]: https://github.com/Kein95/luonvuituoi-honor-roll/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Kein95/luonvuituoi-honor-roll/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Kein95/luonvuituoi-honor-roll/compare/6c1e23e...v0.2.0
+[0.1.0]: https://github.com/Kein95/luonvuituoi-honor-roll/compare/6c1e23e

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "luonvuitoi-honor"
-version = "0.2.0"
+version = "0.3.0"
 description = "Config-driven student honor-roll engine (multi-competition / multi-year listings, search, admin)"
 readme = "README.md"
 license = { text = "MIT" }
