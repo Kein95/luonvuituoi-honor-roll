@@ -2,6 +2,9 @@
 
 Bảng vinh danh sử dụng cơ chế đăng nhập bằng một mật khẩu duy nhất, được kiểm tra qua so sánh HMAC theo thời gian hằng định để ngăn các cuộc tấn công phân tích thời gian.
 
+!!! warning "Demo-only deployment"
+    Bản demo Vercel công khai giữ đăng nhập `admin` / `admin` do chủ dự án chọn và dữ liệu tổng hợp. Khi `admin.allow_insecure_password: true`, thông tin đăng nhập demo lấy từ config được chấp nhận, và `SECRET_KEY` lấy từ config công khai trong repo (ai cũng giả được cookie quản trị); `SECRET_KEY` môi trường chưa đặt, hệ thống tệp Vercel chỉ đọc (không có dòng kiểm toán, thao tác ghi quản trị trả 500), giới hạn đăng nhập theo từng instance hàm, và việc tệp tĩnh `honor.config.json` cùng `data/honor-demo.db` bị phục vụ công khai đều là rủi ro chỉ chấp nhận cho demo. Trước khi nạp dữ liệu thật, xử lý đủ mọi điều kiện ở [Demo-only deployment](deploy-vercel.md#demo-only-deployment).
+
 ## Luồng đăng nhập
 
 1. Truy cập `https://<your-portal>/login`.

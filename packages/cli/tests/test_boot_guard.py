@@ -18,6 +18,7 @@ _ISOLATED_ENV = (
     "FLASK_DEBUG",
     "HONOR_DEBUG",
     "DEBUG",
+    "TRUST_PROXY_HEADERS",
 )
 _SAFE_SECRET = "s" * 40
 _SAFE_PASSWORD = "strong-admin-password"
@@ -247,6 +248,39 @@ def test_production_config_demo_credentials_boot_with_warning(
     with caplog.at_level(logging.WARNING, logger="luonvuitoi_honor_cli.server.app"):
         app = build_app(cfg, tmp_path)
     assert _DEMO_CONFIG_CREDENTIALS_WARNING in caplog.text
+    assert app.test_client().get("/health").status_code == 200
+
+
+def test_production_config_sourced_signing_key_warns_about_public_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    monkeypatch.setenv("ADMIN_PASSWORD", _SAFE_PASSWORD)
+    cfg = _write_config(tmp_path, allow_insecure_password=True, password="admin", secret_key="demo-secret")
+    with caplog.at_level(logging.WARNING, logger="luonvuitoi_honor_cli.server.app"):
+        app = build_app(cfg, tmp_path)
+    assert "key that is public in the repository" in caplog.text
+    assert "forge an admin session" in caplog.text
+    assert app.secret_key == "demo-secret"
+    assert app.test_client().get("/health").status_code == 200
+
+
+def test_production_warns_when_trust_proxy_headers_unset(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("HONOR_ENV", "production")
+    monkeypatch.setenv("ADMIN_PASSWORD", _SAFE_PASSWORD)
+    monkeypatch.setenv("SECRET_KEY", _SAFE_SECRET)
+    cfg = _write_config(tmp_path)
+    with caplog.at_level(logging.WARNING, logger="luonvuitoi_honor_cli.server.app"):
+        build_app(cfg, tmp_path)
+    assert "TRUST_PROXY_HEADERS is unset in production" in caplog.text
+
+    caplog.clear()
+    monkeypatch.setenv("TRUST_PROXY_HEADERS", "1")
+    with caplog.at_level(logging.WARNING, logger="luonvuitoi_honor_cli.server.app"):
+        app = build_app(cfg, tmp_path)
+    assert "TRUST_PROXY_HEADERS is unset in production" not in caplog.text
     assert app.test_client().get("/health").status_code == 200
 
 

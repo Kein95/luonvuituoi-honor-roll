@@ -4,6 +4,11 @@ All notable changes to LUONVUITUOI-HONOR ROLL. Format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+- **Docs match the committed demo DB**: `data/honor-demo.db` is a committed, force-added synthetic demo artifact regenerated locally from `examples/demo-honor` JSON by `scripts/prepare_demo_db.py`; `vercel.json` declares no `buildCommand`. `docs/season-rollout.md` and README now describe that and add a precondition list to clear before loading a real cohort.
+- **Demo-only deployment warnings**: new "Demo-only deployment" section in `docs/deploy-vercel.md` (EN/VI) with pointers from the security and admin-auth docs; covers repo-path static exposure (verified 200 for `/honor.config.json` and `/data/honor-demo.db`), the public config signing key, the read-only Vercel filesystem (no audit rows, 500 on admin writes), per-instance login limits, and `TRUST_PROXY_HEADERS`. Also corrected the stale 2027 "coming soon" banner expectation.
+- **Boot warnings (demo still boots)**: production mode now logs a warning when the signing key comes from committed config (`allow_insecure_password`) and names the public-key/forged-session risk, and when `TRUST_PROXY_HEADERS` is unset.
+- **POST-only logout**: `/logout` accepts POST only; the nav logout control is a form carrying the session CSRF token. GET returns 405 and POST without a valid token returns 400.
+- **Docker hardening**: multi-stage build keeps `build-essential` out of the runtime image, the `python:3.11-slim` base image is pinned by digest, and `gunicorn` is pinned to `23.0.0`.
 - **CI supply-chain hardening**: least-privilege workflow permissions, SHA-pinned actions, gitleaks secret scan, dependency-review, and a push/PR + weekly `pip-audit` gate.
 - **Security hardening**: CSP nonce headers with every inline `<script>`/`<style>` nonce'd (no `unsafe-inline`), cookie hardening (`Secure`/`HttpOnly`/`SameSite=Lax`), `TRUSTED_HOSTS` enforcement, 2 MB request body cap, generic 500 handlers, fixed-window login rate limiting (10/min/IP, bounded state), and Flask 3.1.3 / Werkzeug 3.1.9 dependency bumps.
 

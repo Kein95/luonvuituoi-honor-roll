@@ -23,6 +23,9 @@ Summary:
 - CSRF token on all admin POST forms.
 - Audit logging of all login success/failure and admin write actions.
 
+!!! warning "Demo-only deployment"
+    The public Vercel demo is synthetic data only with the owner-chosen `admin` / `admin` login. On Vercel, project files such as `honor.config.json` and `data/honor-demo.db` are served at their repo paths; the config-sourced signing key signs admin sessions when `SECRET_KEY` is unset; the read-only function filesystem drops `admin_activity` rows and makes admin writes return 500; and login limits are counted per function instance. Before loading real data, clear every precondition in [Demo-only deployment](deploy-vercel.md#demo-only-deployment).
+
 ## Deploying the admin surface securely
 
 The admin surface has built-in session authentication (see [admin-auth.md](admin-auth.md)); in production mode the boot guard refuses to start while `admin.enabled: true` and `ADMIN_PASSWORD`/`SECRET_KEY` are missing, placeholder, or shorter than 32 bytes. Reverse-proxy or platform access controls below remain optional defence in depth:

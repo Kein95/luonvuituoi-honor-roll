@@ -23,6 +23,9 @@ Tóm tắt:
 - Token CSRF trên mọi biểu mẫu quản trị gửi bằng phương thức POST.
 - Ghi nhật ký kiểm toán cho mọi lần đăng nhập thành công hoặc thất bại và mọi thao tác ghi của quản trị.
 
+!!! warning "Demo-only deployment"
+    Bản demo Vercel công khai chỉ dùng dữ liệu tổng hợp với đăng nhập `admin` / `admin` do chủ dự án chọn. Trên Vercel, tệp dự án như `honor.config.json` và `data/honor-demo.db` được phục vụ tại đường dẫn repo; khóa ký lấy từ config ký cookie quản trị khi `SECRET_KEY` chưa đặt; hệ thống tệp của hàm chỉ đọc làm mất các dòng `admin_activity` và khiến thao tác ghi quản trị trả 500; giới hạn đăng nhập tính theo từng instance hàm. Trước khi nạp dữ liệu thật, xử lý đủ mọi điều kiện ở [Demo-only deployment](deploy-vercel.md#demo-only-deployment).
+
 ## Triển khai khu vực quản trị một cách an toàn
 
 Khu vực quản trị có xác thực session tích hợp (xem [admin-auth.vi.md](admin-auth.vi.md)); ở chế độ production, boot guard từ chối khởi động khi `admin.enabled: true` mà `ADMIN_PASSWORD`/`SECRET_KEY` thiếu, là giá trị mẫu, hoặc ngắn hơn 32 byte. Các biện pháp proxy ngược / kiểm soát truy cập nền tảng dưới đây vẫn là lớp phòng thủ tùy chọn:

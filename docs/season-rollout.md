@@ -2,12 +2,22 @@
 
 Checklist vận hành cho một mùa giải mới của LUONVUITUOI-HONOR ROLL. Làm tuần tự từ trên xuống; mỗi bước đều có lệnh kiểm chứng. Không bỏ qua `--dry-run`, sao lưu trước khi ghi, hay đối soát số đếm.
 
+## Điều kiện tiên quyết trước khi nạp dữ liệu thật
+
+Bản demo công khai trên Vercel chỉ dùng dữ liệu tổng hợp, với đăng nhập `admin` / `admin` công khai do chủ dự án quyết định. Trước khi nạp bất kỳ cohort thật nào, phải xử lý đủ các điều kiện sau (chi tiết ở [Demo-only deployment](deploy-vercel.md#demo-only-deployment) và [Bảo mật](security.md)):
+
+- **Không dùng bản deploy Vercel kiểu demo cho dữ liệu thật**: trên Vercel, tệp dự án mà hàm không tiêu thụ vẫn được phục vụ tại đường dẫn repo. Đã kiểm chứng trực tiếp 2026-12-22: `/honor.config.json` và `/data/honor-demo.db` trả 200. Trước khi nạp dữ liệu thật, xác nhận `/honor.config.json`, `/data/<slug>.db`, `/docs/security.md`, `/scripts/*.py`, `/.github/workflows/*.yml` đều trả 404.
+- **`SECRET_KEY` phải lấy từ môi trường**: khi bật cờ demo (`admin.allow_insecure_password: true`), giá trị trong config ký cookie quản trị; khóa đó công khai trong repo nên ai cũng giả được cookie quản trị (đã tái hiện trên bản live).
+- **Hệ thống tệp của hàm Vercel chỉ đọc**: bảng `admin_activity` không được ghi và thao tác thêm/xoá của quản trị trả 500 trên Vercel (theo mã nguồn và tài liệu nền tảng; chưa tái hiện). Dùng Docker khi cần portal ghi được và có nhật ký kiểm toán.
+- **Giới hạn đăng nhập tính theo từng instance hàm** trên Vercel: instance song song hoặc cold start bắt đầu lại từ 0.
+- **Đặt `TRUST_PROXY_HEADERS` trong project Vercel**: nếu bỏ trống, mọi khách dùng chung một bucket giới hạn (và IP trong nhật ký là địa chỉ proxy).
+
 ## 0. Nguyên tắc cố định
 
 - **Năm/mùa nằm trong config**, không hardcode năm, nhãn mùa hay danh sách học sinh vào code/seed. Đổi mùa = sửa `honor.config.json` (mục `editions[]`), roster JSON và nhãn cuộc thi; không sửa code.
 - **Zero-leak**: không commit `.env`, khóa bí mật, DB thật, roster thật, hay ảnh chụp chứa thông tin thật. Demo/test chỉ dùng dữ liệu tổng hợp (`examples/demo-honor`, `lvt-honor seed`).
 - **Không ghi đè DB khi chưa sao lưu**: luôn chạy `--dry-run`, sao lưu DB, rồi mới `--replace`; kiểm tra đúng số đếm trước/sau.
-- **Không commit DB nhị phân**: `data/*.db` bị `.gitignore` loại trừ; DB được tạo lại từ JSON lúc build (`vercel.json` → `python3 scripts/prepare_demo_db.py`) hoặc import trong CI.
+- **DB demo là tệp đã commit, DB thật thì không**: `data/honor-demo.db` được track có chủ đích (dù `.gitignore` bỏ qua `data/*.db` và `**/data/*.db`), được dựng lại cục bộ từ JSON tổng hợp bằng `scripts/prepare_demo_db.py`; `vercel.json` không có `buildCommand`. Không bao giờ commit DB dữ liệu thật — tạo cục bộ hoặc trong CI.
 - **Không deploy cây bẩn**: commit + push trước; không deploy zip cũ hay working tree chưa commit.
 
 ## 1. Scaffold và cấu hình
@@ -136,7 +146,7 @@ git push origin main
 vercel deploy --prod
 ```
 
-- **Vercel**: `vercel.json` `buildCommand` chạy `python3 scripts/prepare_demo_db.py` để tạo lại `data/<slug>.db` từ JSON đã commit (demo gốc dùng `examples/demo-honor/data/*.json`); `includeFiles` đóng gói `data/**` vào hàm serverless. Không có tệp DB nhị phân nào trong git.
+- **Vercel**: `vercel.json` không đặt `buildCommand`; `data/honor-demo.db` đã commit sẵn (dựng lại cục bộ từ `examples/demo-honor/data/*.json` bằng `scripts/prepare_demo_db.py`) và được `includeFiles` đóng gói qua mẫu `data/**` vào hàm serverless. DB dữ liệu thật không commit — tạo cục bộ/CI rồi đóng gói (hoặc thêm `buildCommand` khi môi trường có Python).
 - **Docker**: build `Dockerfile` với `wsgi.py`; truyền `ADMIN_PASSWORD`, `SECRET_KEY`, `HONOR_ENV=production` qua môi trường container; mount `honor.config.json` + `data/` (DB được tạo trong quá trình deploy/import, không commit).
 - **Rollback**: quay lại commit đã push trước đó trên Vercel, hoặc khôi phục bản sao lưu DB ở mục 3.
 
@@ -161,7 +171,7 @@ Chụp và kiểm tra bằng Playwright (desktop 1440px + mobile 390px, cả VI 
 ## 7. Bài học được mã hoá
 
 - Năm/mùa là config-only: editions tích lũy + cờ `upcoming`.
-- Không commit DB nhị phân: dựng lại từ JSON lúc build, kiểm tra số đếm chính xác.
+- DB demo `data/honor-demo.db` là tệp commit có chủ đích, dựng lại cục bộ từ JSON bằng `scripts/prepare_demo_db.py`; DB dữ liệu thật không bao giờ vào git.
 - Import: `--dry-run` trước, sao lưu trước `--replace`, đối soát `before/deleted/inserted/skipped/after` và chạy lại để xác nhận idempotent.
 - Boot guard: production fail-fast khi thiếu/yếu bí mật quản trị; development cảnh báo rõ.
 - Deploy từ commit đã push; không zip cũ, không cây bẩn.

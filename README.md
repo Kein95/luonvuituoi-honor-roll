@@ -133,7 +133,7 @@ packages/
 examples/
   demo-honor/   # full-feature reference project (synthetic data)
 scripts/
-  prepare_demo_db.py  # regenerate demo DB from committed JSON at build time
+  prepare_demo_db.py  # regenerate the committed demo DB locally from the demo JSON
 ```
 
 ## 📫 Contact

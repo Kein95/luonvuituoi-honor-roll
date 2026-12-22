@@ -1,24 +1,45 @@
-FROM python:3.11-slim
+# syntax=docker/dockerfile:1
+FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /build
+
+# Compilers/wheel builders stay in this stage; the runtime image gets only wheels.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY packages/core /build/packages/core
+COPY packages/cli /build/packages/cli
+
+# Pin gunicorn and pre-build every dependency wheel so the runtime stage installs
+# without network access or build tools.
+RUN python -m pip wheel --wheel-dir /build/wheels \
+        /build/packages/core /build/packages/cli gunicorn==23.0.0
+
+FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS runtime
 
 # The honor roll is single-process by design (SQLite store, no KV backend),
 # so WEB_CONCURRENCY stays at 1 unless you move the store to a shared host.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PROJECT_ROOT=/app/project \
     WEB_CONCURRENCY=1
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential curl \
+# curl is only needed by HEALTHCHECK / the compose probe; no build tools here.
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install engine + CLI + gunicorn. CLI pulls in luonvuitoi-honor transitively,
-# so one install covers both.
-COPY packages/core /app/_build/core
-COPY packages/cli /app/_build/cli
-RUN pip install /app/_build/core /app/_build/cli gunicorn && rm -rf /app/_build
+COPY --from=builder /build/wheels /tmp/wheels
+RUN python -m pip install --no-index --find-links /tmp/wheels \
+        luonvuitoi-honor luonvuitoi-honor-cli gunicorn \
+    && rm -rf /tmp/wheels
 
 # Placeholder so cold-starts don't crash before a volume is mounted.
 RUN mkdir -p /app/project/data
