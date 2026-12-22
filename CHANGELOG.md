@@ -7,6 +7,8 @@ All notable changes to LUONVUITUOI-HONOR ROLL. Format follows [Keep a Changelog]
 ### Fixed
 
 - **Built-in favicon**: the portal serves a bundled SVG medal icon at `/favicon.svg` (and `/favicon.ico`) and declares it in the base template whenever `branding.logo_url` is unset, so first visits no longer hit a 404 icon request; a configured `logo_url` still replaces it.
+- **Keyboard-accessible board table**: the public honor-roll table wrapper (`.tbl-wrap`) is now a focusable `region` (`tabindex="0"`, `role="region"`, localized EN/VI `aria-label`) with the standard focus outline, so keyboard users can scroll it on narrow viewports (fixes axe-core `scrollable-region-focusable`).
+- **Branded 404 page**: unknown URLs now render a localized 404 page in the shared site layout with links home and to search instead of Werkzeug's default plain page; unknown `/api/*` paths still return JSON.
 
 ## [0.3.0] - 2026-12-22
 

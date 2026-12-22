@@ -43,6 +43,25 @@ def _icon_links(html: str) -> list[dict[str, str | None]]:
     return parser.icon_links
 
 
+class _TableRegionParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.regions: list[dict[str, str | None]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        classes = (values.get("class") or "").split()
+        if "tbl-wrap" in classes:
+            self.regions.append(values)
+
+
+def _table_regions(html: str) -> list[dict[str, str | None]]:
+    parser = _TableRegionParser()
+    parser.feed(html)
+    parser.close()
+    return parser.regions
+
+
 def _client_with_logo(
     config_dict: dict,
     populated_db: Path,
@@ -95,3 +114,27 @@ def test_home_keeps_logo_url_icon_when_set(config_dict, populated_db, tmp_path, 
     resp = client.get("/")
     assert resp.status_code == 200
     assert _icon_links(resp.get_data(as_text=True)) == [{"rel": "icon", "href": "/brand/logo.png"}]
+
+
+def test_home_table_wrapper_is_focusable_region(app_client) -> None:  # type: ignore[no-untyped-def]
+    resp = app_client.get("/")
+    assert resp.status_code == 200
+    regions = _table_regions(resp.get_data(as_text=True))
+    assert len(regions) == 1
+    region = regions[0]
+    assert region["tabindex"] == "0"
+    assert region["role"] == "region"
+    assert region["aria-label"] and region["aria-label"].strip()
+
+
+def test_unknown_path_returns_branded_404(app_client) -> None:  # type: ignore[no-untyped-def]
+    resp = app_client.get("/this-page-does-not-exist")
+    assert resp.status_code == 404
+    html = resp.get_data(as_text=True)
+    assert "Test Roll" in html  # shared site header brand
+    assert "Page not found" in html  # localized 404 heading
+    assert 'href="/"' in html and 'href="/search"' in html
+    assert "Werkzeug" not in html
+    vi = app_client.get("/this-page-does-not-exist?lang=vi")
+    assert vi.status_code == 404
+    assert "Không tìm thấy trang" in vi.get_data(as_text=True)

@@ -347,6 +347,20 @@ def render_hall_of_fame_page(
     return render_template("hall.html.j2", **ctx)
 
 
+def render_not_found_page(
+    *,
+    config: HonorConfig,
+    locale: dict[str, Any],
+    csp_nonce: str,
+    admin_authed: bool = False,
+    lang: str | None = None,
+) -> str:
+    """Render the branded 404 page in the shared site layout."""
+    ctx = _base_context(config, locale, csp_nonce, admin_authed=admin_authed, lang=lang)
+    ctx.update({"page_title": locale["not_found"]["title"]})
+    return render_template("404.html.j2", **ctx)
+
+
 def render_teams_page(
     *,
     config: HonorConfig,
