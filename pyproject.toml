@@ -1,6 +1,6 @@
 [project]
 name = "luonvuitoi-honor-workspace"
-version = "0.2.0"
+version = "0.3.0"
 description = "LUONVUITUOI-HONOR ROLL monorepo root (config-driven student honor-roll toolkit)"
 requires-python = ">=3.11"
 # Third-party runtime deps for the Vercel deploy. Vercel's Python builder installs
