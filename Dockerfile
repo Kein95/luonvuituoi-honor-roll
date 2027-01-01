@@ -1,4 +1,4 @@
-FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS builder
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -18,7 +18,7 @@ COPY packages/cli /build/packages/cli
 RUN python -m pip wheel --wheel-dir /build/wheels \
         /build/packages/core /build/packages/cli gunicorn==23.0.0
 
-FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf AS runtime
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 
 # The honor roll is single-process by design (SQLite store, no KV backend),
 # so WEB_CONCURRENCY stays at 1 unless you move the store to a shared host.
